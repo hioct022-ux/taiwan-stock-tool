@@ -2,17 +2,6 @@
   "code": "2308",
   "prices": [
     {
-      "date": "2025-04-11",
-      "open": 306.5,
-      "high": 335.0,
-      "low": 300.5,
-      "close": 335.0,
-      "volume": 22276600,
-      "value": 7124128162.0,
-      "change": 26.5,
-      "change_pct": 8.59
-    },
-    {
       "date": "2025-04-14",
       "open": 349.5,
       "high": 350.0,
@@ -4400,6 +4389,17 @@
       "value": 16772005605.0,
       "change": 5.0,
       "change_pct": 0.45
+    },
+    {
+      "date": "2026-11-30",
+      "open": 1180.0,
+      "high": 1205.0,
+      "low": 1150.0,
+      "close": 1165.0,
+      "volume": 23431432,
+      "value": 27453792385.0,
+      "change": 40.0,
+      "change_pct": 3.56
     }
   ],
   "fundamentals": [
@@ -5361,23 +5361,16 @@
       "pe": 33.78,
       "pb": 9.18,
       "dividend_yield": 1.03
+    },
+    {
+      "date": "2026-11-30",
+      "eps_ttm": 33.3,
+      "pe": 34.98,
+      "pb": 9.51,
+      "dividend_yield": 1.0
     }
   ],
   "chips": [
-    {
-      "date": "2026-08-24",
-      "foreign_buy": 2187,
-      "foreign_sell": 2546,
-      "foreign_net": -360,
-      "trust_buy": 59,
-      "trust_sell": 14,
-      "trust_net": 44,
-      "dealer_buy": 263,
-      "dealer_sell": 222,
-      "dealer_net": 42,
-      "margin_balance": 8210,
-      "short_balance": 35
-    },
     {
       "date": "2026-08-25",
       "foreign_buy": 5004,
@@ -6273,11 +6266,25 @@
       "dealer_net": -40,
       "margin_balance": 9385,
       "short_balance": 68
+    },
+    {
+      "date": "2026-11-30",
+      "foreign_buy": 14925,
+      "foreign_sell": 16376,
+      "foreign_net": -1451,
+      "trust_buy": 135,
+      "trust_sell": 34,
+      "trust_net": 101,
+      "dealer_buy": 246,
+      "dealer_sell": 287,
+      "dealer_net": -41,
+      "margin_balance": 9634,
+      "short_balance": 55
     }
   ],
   "ownership": {
-    "foreign_pct": 58.12,
-    "date": "2026-11-27"
+    "foreign_pct": 58.05,
+    "date": "2026-11-30"
   },
   "monthly_revenue": [
     {
@@ -6527,5 +6534,5 @@
     "products": null,
     "products_updated": null
   },
-  "exported_at": "2026-11-27 22:31"
+  "exported_at": "2026-11-30 21:42"
 }

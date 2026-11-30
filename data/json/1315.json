@@ -2,17 +2,6 @@
   "code": "1315",
   "prices": [
     {
-      "date": "2025-03-28",
-      "open": 69.9,
-      "high": 70.1,
-      "low": 69.3,
-      "close": 70.1,
-      "volume": 18492,
-      "value": 1290546.0,
-      "change": 0.3,
-      "change_pct": 0.43
-    },
-    {
       "date": "2025-03-31",
       "open": 69.3,
       "high": 69.3,
@@ -4400,6 +4389,17 @@
       "value": 711833.0,
       "change": 0.3,
       "change_pct": 0.44
+    },
+    {
+      "date": "2026-11-30",
+      "open": 68.4,
+      "high": 69.0,
+      "low": 67.3,
+      "close": 67.8,
+      "volume": 16970,
+      "value": 1152973.0,
+      "change": -0.9,
+      "change_pct": -1.31
     }
   ],
   "fundamentals": [
@@ -5361,23 +5361,16 @@
       "pe": 32.1,
       "pb": 0.41,
       "dividend_yield": 6.55
+    },
+    {
+      "date": "2026-11-30",
+      "eps_ttm": 2.14,
+      "pe": 31.68,
+      "pb": 0.4,
+      "dividend_yield": 6.64
     }
   ],
   "chips": [
-    {
-      "date": "2026-08-24",
-      "foreign_buy": 2,
-      "foreign_sell": 4,
-      "foreign_net": -2,
-      "trust_buy": 0,
-      "trust_sell": 0,
-      "trust_net": 0,
-      "dealer_buy": 0,
-      "dealer_sell": 0,
-      "dealer_net": 0,
-      "margin_balance": 33,
-      "short_balance": 0
-    },
     {
       "date": "2026-08-25",
       "foreign_buy": 4,
@@ -6273,11 +6266,25 @@
       "dealer_net": 1,
       "margin_balance": 19,
       "short_balance": 0
+    },
+    {
+      "date": "2026-11-30",
+      "foreign_buy": 3,
+      "foreign_sell": 14,
+      "foreign_net": -11,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 3,
+      "dealer_sell": 1,
+      "dealer_net": 2,
+      "margin_balance": 19,
+      "short_balance": 0
     }
   ],
   "ownership": {
-    "foreign_pct": 1.23,
-    "date": "2026-11-27"
+    "foreign_pct": 1.22,
+    "date": "2026-11-30"
   },
   "monthly_revenue": [
     {
@@ -6522,5 +6529,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-11-27 22:31"
+  "exported_at": "2026-11-30 21:42"
 }
