@@ -2,17 +2,6 @@
   "code": "2645",
   "prices": [
     {
-      "date": "2025-04-15",
-      "open": 96.1,
-      "high": 97.5,
-      "low": 95.3,
-      "close": 96.7,
-      "volume": 641763,
-      "value": 62024803.0,
-      "change": 1.2,
-      "change_pct": 1.26
-    },
-    {
       "date": "2025-04-16",
       "open": 96.5,
       "high": 104.5,
@@ -4400,6 +4389,17 @@
       "value": 114696812.0,
       "change": 2.0,
       "change_pct": 1.24
+    },
+    {
+      "date": "2026-12-02",
+      "open": 164.0,
+      "high": 164.0,
+      "low": 158.0,
+      "close": 159.5,
+      "volume": 587353,
+      "value": 94334605.0,
+      "change": -3.5,
+      "change_pct": -2.15
     }
   ],
   "fundamentals": [
@@ -5375,23 +5375,16 @@
       "pe": 19.29,
       "pb": 4.25,
       "dividend_yield": 3.07
+    },
+    {
+      "date": "2026-12-02",
+      "eps_ttm": 8.45,
+      "pe": 18.88,
+      "pb": 4.16,
+      "dividend_yield": 3.13
     }
   ],
   "chips": [
-    {
-      "date": "2026-08-26",
-      "foreign_buy": 1225,
-      "foreign_sell": 802,
-      "foreign_net": 423,
-      "trust_buy": 0,
-      "trust_sell": 0,
-      "trust_net": 0,
-      "dealer_buy": 71,
-      "dealer_sell": 24,
-      "dealer_net": 48,
-      "margin_balance": 5354,
-      "short_balance": 6
-    },
     {
       "date": "2026-08-27",
       "foreign_buy": 2929,
@@ -6285,13 +6278,27 @@
       "dealer_buy": 21,
       "dealer_sell": 9,
       "dealer_net": 12,
+      "margin_balance": 2347,
+      "short_balance": 10
+    },
+    {
+      "date": "2026-12-02",
+      "foreign_buy": 163,
+      "foreign_sell": 309,
+      "foreign_net": -146,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 25,
+      "dealer_sell": 15,
+      "dealer_net": 10,
       "margin_balance": 0,
       "short_balance": 0
     }
   ],
   "ownership": {
-    "foreign_pct": 6.57,
-    "date": "2026-11-30"
+    "foreign_pct": 6.54,
+    "date": "2026-12-01"
   },
   "monthly_revenue": [
     {
@@ -6535,6 +6542,11 @@
       "revenue_last_y": 1328827
     }
   ],
-  "profile": null,
-  "exported_at": "2026-12-01 18:40"
+  "profile": {
+    "main_business": "航空器機體、零組件及發動機維修\n航空器零組件製造及組裝\n除許可業務外，得經營非法令禁止或限制之業務",
+    "business_fetched": "2026-12-02",
+    "products": null,
+    "products_updated": null
+  },
+  "exported_at": "2026-12-02 18:12"
 }
