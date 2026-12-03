@@ -2,17 +2,6 @@
   "code": "2731",
   "prices": [
     {
-      "date": "2025-04-16",
-      "open": 121.5,
-      "high": 124.0,
-      "low": 120.5,
-      "close": 121.5,
-      "volume": 441593,
-      "value": 53994106.0,
-      "change": 0.0,
-      "change_pct": 0.0
-    },
-    {
       "date": "2025-04-17",
       "open": 122.0,
       "high": 123.5,
@@ -4400,6 +4389,17 @@
       "value": 21737269.0,
       "change": -1.5,
       "change_pct": -1.15
+    },
+    {
+      "date": "2026-12-03",
+      "open": 129.5,
+      "high": 130.5,
+      "low": 129.0,
+      "close": 130.0,
+      "volume": 80089,
+      "value": 10401966.0,
+      "change": 1.0,
+      "change_pct": 0.78
     }
   ],
   "fundamentals": [
@@ -5382,23 +5382,16 @@
       "pe": 8.88,
       "pb": 2.54,
       "dividend_yield": 9.92
+    },
+    {
+      "date": "2026-12-03",
+      "eps_ttm": 14.53,
+      "pe": 8.95,
+      "pb": 2.56,
+      "dividend_yield": 9.85
     }
   ],
   "chips": [
-    {
-      "date": "2026-08-27",
-      "foreign_buy": 72,
-      "foreign_sell": 63,
-      "foreign_net": 9,
-      "trust_buy": 0,
-      "trust_sell": 0,
-      "trust_net": 0,
-      "dealer_buy": 0,
-      "dealer_sell": 5,
-      "dealer_net": -5,
-      "margin_balance": 841,
-      "short_balance": 6
-    },
     {
       "date": "2026-08-28",
       "foreign_buy": 47,
@@ -6292,13 +6285,27 @@
       "dealer_buy": 0,
       "dealer_sell": 0,
       "dealer_net": 0,
-      "margin_balance": 0,
-      "short_balance": 0
+      "margin_balance": 610,
+      "short_balance": 5
+    },
+    {
+      "date": "2026-12-03",
+      "foreign_buy": 41,
+      "foreign_sell": 25,
+      "foreign_net": 16,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 0,
+      "dealer_sell": 0,
+      "dealer_net": 0,
+      "margin_balance": 600,
+      "short_balance": 5
     }
   ],
   "ownership": {
-    "foreign_pct": 8.15,
-    "date": "2026-12-01"
+    "foreign_pct": 8.13,
+    "date": "2026-12-03"
   },
   "monthly_revenue": [
     {
@@ -6543,5 +6550,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-02 18:12"
+  "exported_at": "2026-12-03 22:04"
 }
