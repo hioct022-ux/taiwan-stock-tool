@@ -2,17 +2,6 @@
   "code": "2645",
   "prices": [
     {
-      "date": "2025-04-17",
-      "open": 101.5,
-      "high": 102.0,
-      "low": 98.9,
-      "close": 99.5,
-      "volume": 826607,
-      "value": 82700116.0,
-      "change": -1.0,
-      "change_pct": -1.0
-    },
-    {
       "date": "2025-04-18",
       "open": 99.8,
       "high": 101.0,
@@ -4400,6 +4389,17 @@
       "value": 47678911.0,
       "change": 4.5,
       "change_pct": 2.82
+    },
+    {
+      "date": "2026-12-04",
+      "open": 163.5,
+      "high": 164.0,
+      "low": 160.0,
+      "close": 161.0,
+      "volume": 399383,
+      "value": 64563313.0,
+      "change": -3.0,
+      "change_pct": -1.83
     }
   ],
   "fundamentals": [
@@ -5389,23 +5389,16 @@
       "pe": 19.41,
       "pb": 4.27,
       "dividend_yield": 3.05
+    },
+    {
+      "date": "2026-12-04",
+      "eps_ttm": 8.45,
+      "pe": 19.05,
+      "pb": 4.19,
+      "dividend_yield": 3.11
     }
   ],
   "chips": [
-    {
-      "date": "2026-08-28",
-      "foreign_buy": 1286,
-      "foreign_sell": 4660,
-      "foreign_net": -3374,
-      "trust_buy": 64,
-      "trust_sell": 0,
-      "trust_net": 64,
-      "dealer_buy": 119,
-      "dealer_sell": 152,
-      "dealer_net": -33,
-      "margin_balance": 4930,
-      "short_balance": 7
-    },
     {
       "date": "2026-08-31",
       "foreign_buy": 419,
@@ -6301,11 +6294,25 @@
       "dealer_net": 6,
       "margin_balance": 2386,
       "short_balance": 12
+    },
+    {
+      "date": "2026-12-04",
+      "foreign_buy": 164,
+      "foreign_sell": 95,
+      "foreign_net": 70,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 1,
+      "dealer_sell": 7,
+      "dealer_net": -6,
+      "margin_balance": 2359,
+      "short_balance": 11
     }
   ],
   "ownership": {
-    "foreign_pct": 6.52,
-    "date": "2026-12-03"
+    "foreign_pct": 6.54,
+    "date": "2026-12-04"
   },
   "monthly_revenue": [
     {
@@ -6555,5 +6562,5 @@
     "products": null,
     "products_updated": null
   },
-  "exported_at": "2026-12-03 22:04"
+  "exported_at": "2026-12-04 22:32"
 }

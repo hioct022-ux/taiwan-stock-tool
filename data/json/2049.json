@@ -2,17 +2,6 @@
   "code": "2049",
   "prices": [
     {
-      "date": "2025-04-17",
-      "open": 193.0,
-      "high": 197.0,
-      "low": 189.0,
-      "close": 194.5,
-      "volume": 3119401,
-      "value": 602866603.0,
-      "change": 0.5,
-      "change_pct": 0.26
-    },
-    {
       "date": "2025-04-18",
       "open": 195.5,
       "high": 195.5,
@@ -4400,6 +4389,17 @@
       "value": 1245213944.0,
       "change": 5.5,
       "change_pct": 1.85
+    },
+    {
+      "date": "2026-12-04",
+      "open": 307.0,
+      "high": 329.5,
+      "low": 304.5,
+      "close": 309.0,
+      "volume": 8983317,
+      "value": 2845593075.0,
+      "change": 6.0,
+      "change_pct": 1.98
     }
   ],
   "fundamentals": [
@@ -5389,23 +5389,16 @@
       "pe": 34.35,
       "pb": 2.64,
       "dividend_yield": 0.66
+    },
+    {
+      "date": "2026-12-04",
+      "eps_ttm": 8.82,
+      "pe": 35.03,
+      "pb": 2.69,
+      "dividend_yield": 0.65
     }
   ],
   "chips": [
-    {
-      "date": "2026-08-28",
-      "foreign_buy": 1313,
-      "foreign_sell": 1425,
-      "foreign_net": -111,
-      "trust_buy": 2,
-      "trust_sell": 487,
-      "trust_net": -485,
-      "dealer_buy": 62,
-      "dealer_sell": 91,
-      "dealer_net": -29,
-      "margin_balance": 3725,
-      "short_balance": 87
-    },
     {
       "date": "2026-08-31",
       "foreign_buy": 1188,
@@ -6301,11 +6294,25 @@
       "dealer_net": 107,
       "margin_balance": 3965,
       "short_balance": 60
+    },
+    {
+      "date": "2026-12-04",
+      "foreign_buy": 3009,
+      "foreign_sell": 2996,
+      "foreign_net": 14,
+      "trust_buy": 203,
+      "trust_sell": 0,
+      "trust_net": 203,
+      "dealer_buy": 325,
+      "dealer_sell": 197,
+      "dealer_net": 128,
+      "margin_balance": 3998,
+      "short_balance": 76
     }
   ],
   "ownership": {
-    "foreign_pct": 39.37,
-    "date": "2026-12-03"
+    "foreign_pct": 39.38,
+    "date": "2026-12-04"
   },
   "monthly_revenue": [
     {
@@ -6555,5 +6562,5 @@
     "products": null,
     "products_updated": null
   },
-  "exported_at": "2026-12-03 22:04"
+  "exported_at": "2026-12-04 22:32"
 }
