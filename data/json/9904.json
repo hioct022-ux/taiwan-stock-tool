@@ -2,17 +2,6 @@
   "code": "9904",
   "prices": [
     {
-      "date": "2025-04-18",
-      "open": 30.95,
-      "high": 31.0,
-      "low": 30.6,
-      "close": 30.6,
-      "volume": 7119371,
-      "value": 218657270.0,
-      "change": -0.1,
-      "change_pct": -0.33
-    },
-    {
       "date": "2025-04-21",
       "open": 30.75,
       "high": 30.8,
@@ -4400,6 +4389,17 @@
       "value": 197418646.0,
       "change": -0.4,
       "change_pct": -1.6
+    },
+    {
+      "date": "2026-12-07",
+      "open": 24.5,
+      "high": 24.55,
+      "low": 24.2,
+      "close": 24.25,
+      "volume": 7498181,
+      "value": 182729065.0,
+      "change": -0.3,
+      "change_pct": -1.22
     }
   ],
   "fundamentals": [
@@ -5396,23 +5396,16 @@
       "pe": 5.2,
       "pb": 0.35,
       "dividend_yield": 5.3
+    },
+    {
+      "date": "2026-12-07",
+      "eps_ttm": 4.72,
+      "pe": 5.14,
+      "pb": 0.35,
+      "dividend_yield": 5.36
     }
   ],
   "chips": [
-    {
-      "date": "2026-08-31",
-      "foreign_buy": 15818,
-      "foreign_sell": 8290,
-      "foreign_net": 7528,
-      "trust_buy": 42,
-      "trust_sell": 1,
-      "trust_net": 41,
-      "dealer_buy": 57,
-      "dealer_sell": 204,
-      "dealer_net": -147,
-      "margin_balance": 26636,
-      "short_balance": 11
-    },
     {
       "date": "2026-09-01",
       "foreign_buy": 3409,
@@ -6308,11 +6301,25 @@
       "dealer_net": 98,
       "margin_balance": 17580,
       "short_balance": 4
+    },
+    {
+      "date": "2026-12-07",
+      "foreign_buy": 2475,
+      "foreign_sell": 4594,
+      "foreign_net": -2119,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 201,
+      "dealer_sell": 123,
+      "dealer_net": 78,
+      "margin_balance": 17660,
+      "short_balance": 2
     }
   ],
   "ownership": {
-    "foreign_pct": 31.22,
-    "date": "2026-12-04"
+    "foreign_pct": 31.14,
+    "date": "2026-12-07"
   },
   "monthly_revenue": [
     {
@@ -6557,5 +6564,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-04 22:32"
+  "exported_at": "2026-12-07 22:44"
 }
