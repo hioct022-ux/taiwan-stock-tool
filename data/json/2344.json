@@ -2,17 +2,6 @@
   "code": "2344",
   "prices": [
     {
-      "date": "2025-04-21",
-      "open": 15.9,
-      "high": 16.05,
-      "low": 15.3,
-      "close": 15.35,
-      "volume": 125178716,
-      "value": 1956674455.0,
-      "change": -0.55,
-      "change_pct": -3.46
-    },
-    {
       "date": "2025-04-22",
       "open": 15.4,
       "high": 16.25,
@@ -4400,6 +4389,17 @@
       "value": 6287343172.0,
       "change": -2.0,
       "change_pct": -1.69
+    },
+    {
+      "date": "2026-12-08",
+      "open": 111.0,
+      "high": 113.5,
+      "low": 107.0,
+      "close": 111.0,
+      "volume": 68789576,
+      "value": 7606768585.0,
+      "change": -5.0,
+      "change_pct": -4.31
     }
   ],
   "fundamentals": [
@@ -5403,23 +5403,16 @@
       "pe": 7.47,
       "pb": 2.52,
       "dividend_yield": 0.43
+    },
+    {
+      "date": "2026-12-08",
+      "eps_ttm": 15.52,
+      "pe": 7.15,
+      "pb": 2.41,
+      "dividend_yield": 0.45
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-01",
-      "foreign_buy": 20207,
-      "foreign_sell": 76438,
-      "foreign_net": -56232,
-      "trust_buy": 655,
-      "trust_sell": 7072,
-      "trust_net": -6417,
-      "dealer_buy": 1352,
-      "dealer_sell": 5723,
-      "dealer_net": -4371,
-      "margin_balance": 126982,
-      "short_balance": 4263
-    },
     {
       "date": "2026-09-02",
       "foreign_buy": 39194,
@@ -6315,11 +6308,25 @@
       "dealer_net": 979,
       "margin_balance": 74070,
       "short_balance": 5692
+    },
+    {
+      "date": "2026-12-08",
+      "foreign_buy": 26907,
+      "foreign_sell": 31853,
+      "foreign_net": -4946,
+      "trust_buy": 23,
+      "trust_sell": 149,
+      "trust_net": -126,
+      "dealer_buy": 1533,
+      "dealer_sell": 3748,
+      "dealer_net": -2215,
+      "margin_balance": 75517,
+      "short_balance": 3717
     }
   ],
   "ownership": {
-    "foreign_pct": 18.75,
-    "date": "2026-12-07"
+    "foreign_pct": 18.65,
+    "date": "2026-12-08"
   },
   "monthly_revenue": [
     {
@@ -6564,5 +6571,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-07 22:44"
+  "exported_at": "2026-12-08 22:04"
 }

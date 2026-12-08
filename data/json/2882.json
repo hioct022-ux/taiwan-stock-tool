@@ -2,17 +2,6 @@
   "code": "2882",
   "prices": [
     {
-      "date": "2025-04-21",
-      "open": 53.8,
-      "high": 54.2,
-      "low": 53.3,
-      "close": 54.1,
-      "volume": 16982207,
-      "value": 915783089.0,
-      "change": 0.5,
-      "change_pct": 0.93
-    },
-    {
       "date": "2025-04-22",
       "open": 53.1,
       "high": 53.5,
@@ -4400,6 +4389,17 @@
       "value": 2275456435.0,
       "change": -2.7,
       "change_pct": -2.8
+    },
+    {
+      "date": "2026-12-08",
+      "open": 94.5,
+      "high": 96.0,
+      "low": 92.9,
+      "close": 95.3,
+      "volume": 14673193,
+      "value": 1396086938.0,
+      "change": 1.4,
+      "change_pct": 1.49
     }
   ],
   "fundamentals": [
@@ -5403,23 +5403,16 @@
       "pe": 11.02,
       "pb": 1.34,
       "dividend_yield": 3.73
+    },
+    {
+      "date": "2026-12-08",
+      "eps_ttm": 8.52,
+      "pe": 11.19,
+      "pb": 1.36,
+      "dividend_yield": 3.67
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-01",
-      "foreign_buy": 14249,
-      "foreign_sell": 18609,
-      "foreign_net": -4360,
-      "trust_buy": 5124,
-      "trust_sell": 941,
-      "trust_net": 4183,
-      "dealer_buy": 488,
-      "dealer_sell": 487,
-      "dealer_net": 1,
-      "margin_balance": 6169,
-      "short_balance": 287
-    },
     {
       "date": "2026-09-02",
       "foreign_buy": 11525,
@@ -6315,11 +6308,25 @@
       "dealer_net": 119,
       "margin_balance": 5599,
       "short_balance": 64
+    },
+    {
+      "date": "2026-12-08",
+      "foreign_buy": 9751,
+      "foreign_sell": 10080,
+      "foreign_net": -329,
+      "trust_buy": 208,
+      "trust_sell": 312,
+      "trust_net": -104,
+      "dealer_buy": 769,
+      "dealer_sell": 548,
+      "dealer_net": 221,
+      "margin_balance": 4932,
+      "short_balance": 117
     }
   ],
   "ownership": {
     "foreign_pct": 23.86,
-    "date": "2026-12-07"
+    "date": "2026-12-08"
   },
   "monthly_revenue": [
     {
@@ -6564,5 +6571,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-07 22:44"
+  "exported_at": "2026-12-08 22:04"
 }
