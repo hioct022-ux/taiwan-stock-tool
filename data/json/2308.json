@@ -2,17 +2,6 @@
   "code": "2308",
   "prices": [
     {
-      "date": "2025-04-22",
-      "open": 308.5,
-      "high": 317.0,
-      "low": 308.5,
-      "close": 310.0,
-      "volume": 4559786,
-      "value": 1422440299.0,
-      "change": -2.0,
-      "change_pct": -0.64
-    },
-    {
       "date": "2025-04-23",
       "open": 316.5,
       "high": 331.5,
@@ -4400,6 +4389,17 @@
       "value": 16405155245.0,
       "change": -5.0,
       "change_pct": -0.46
+    },
+    {
+      "date": "2026-12-09",
+      "open": 1065.0,
+      "high": 1080.0,
+      "low": 1025.0,
+      "close": 1040.0,
+      "volume": 11051856,
+      "value": 11587996150.0,
+      "change": -35.0,
+      "change_pct": -3.26
     }
   ],
   "fundamentals": [
@@ -5410,23 +5410,16 @@
       "pe": 32.28,
       "pb": 8.78,
       "dividend_yield": 1.08
+    },
+    {
+      "date": "2026-12-09",
+      "eps_ttm": 33.3,
+      "pe": 31.23,
+      "pb": 8.49,
+      "dividend_yield": 1.12
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-02",
-      "foreign_buy": 2467,
-      "foreign_sell": 9497,
-      "foreign_net": -7030,
-      "trust_buy": 52,
-      "trust_sell": 1083,
-      "trust_net": -1031,
-      "dealer_buy": 1693,
-      "dealer_sell": 2018,
-      "dealer_net": -325,
-      "margin_balance": 9365,
-      "short_balance": 39
-    },
     {
       "date": "2026-09-03",
       "foreign_buy": 6337,
@@ -6322,6 +6315,20 @@
       "dealer_net": 186,
       "margin_balance": 9264,
       "short_balance": 42
+    },
+    {
+      "date": "2026-12-09",
+      "foreign_buy": 6488,
+      "foreign_sell": 7009,
+      "foreign_net": -521,
+      "trust_buy": 22,
+      "trust_sell": 305,
+      "trust_net": -283,
+      "dealer_buy": 173,
+      "dealer_sell": 122,
+      "dealer_net": 51,
+      "margin_balance": 9300,
+      "short_balance": 31
     }
   ],
   "ownership": {
@@ -6576,5 +6583,5 @@
     "products": null,
     "products_updated": null
   },
-  "exported_at": "2026-12-08 22:04"
+  "exported_at": "2026-12-09 21:00"
 }

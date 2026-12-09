@@ -2,17 +2,6 @@
   "code": "2376",
   "prices": [
     {
-      "date": "2025-04-22",
-      "open": 211.0,
-      "high": 216.5,
-      "low": 209.0,
-      "close": 209.0,
-      "volume": 2448729,
-      "value": 520648609.0,
-      "change": -3.5,
-      "change_pct": -1.65
-    },
-    {
       "date": "2025-04-23",
       "open": 215.5,
       "high": 221.0,
@@ -4400,6 +4389,17 @@
       "value": 1079533801.0,
       "change": 8.0,
       "change_pct": 3.33
+    },
+    {
+      "date": "2026-12-09",
+      "open": 246.0,
+      "high": 249.0,
+      "low": 244.0,
+      "close": 247.5,
+      "volume": 3557519,
+      "value": 876989381.0,
+      "change": -0.5,
+      "change_pct": -0.2
     }
   ],
   "fundamentals": [
@@ -5410,23 +5410,16 @@
       "pe": 7.1,
       "pb": 2.25,
       "dividend_yield": 4.84
+    },
+    {
+      "date": "2026-12-09",
+      "eps_ttm": 34.96,
+      "pe": 7.08,
+      "pb": 2.25,
+      "dividend_yield": 4.85
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-02",
-      "foreign_buy": 1695,
-      "foreign_sell": 1942,
-      "foreign_net": -247,
-      "trust_buy": 704,
-      "trust_sell": 30,
-      "trust_net": 674,
-      "dealer_buy": 105,
-      "dealer_sell": 140,
-      "dealer_net": -34,
-      "margin_balance": 6728,
-      "short_balance": 194
-    },
     {
       "date": "2026-09-03",
       "foreign_buy": 2907,
@@ -6322,6 +6315,20 @@
       "dealer_net": 179,
       "margin_balance": 6237,
       "short_balance": 154
+    },
+    {
+      "date": "2026-12-09",
+      "foreign_buy": 2503,
+      "foreign_sell": 2434,
+      "foreign_net": 69,
+      "trust_buy": 1,
+      "trust_sell": 21,
+      "trust_net": -20,
+      "dealer_buy": 51,
+      "dealer_sell": 55,
+      "dealer_net": -4,
+      "margin_balance": 6030,
+      "short_balance": 148
     }
   ],
   "ownership": {
@@ -6571,5 +6578,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-08 22:04"
+  "exported_at": "2026-12-09 21:00"
 }
