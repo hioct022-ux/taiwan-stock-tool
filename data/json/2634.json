@@ -2,17 +2,6 @@
   "code": "2634",
   "prices": [
     {
-      "date": "2025-04-23",
-      "open": 45.85,
-      "high": 47.0,
-      "low": 45.8,
-      "close": 46.1,
-      "volume": 11728685,
-      "value": 542090193.0,
-      "change": 1.05,
-      "change_pct": 2.33
-    },
-    {
       "date": "2025-04-24",
       "open": 46.6,
       "high": 47.0,
@@ -4400,6 +4389,17 @@
       "value": 319916089.0,
       "change": 1.15,
       "change_pct": 2.34
+    },
+    {
+      "date": "2026-12-10",
+      "open": 51.0,
+      "high": 53.4,
+      "low": 50.8,
+      "close": 52.7,
+      "volume": 10696782,
+      "value": 557792644.0,
+      "change": 2.3,
+      "change_pct": 4.56
     }
   ],
   "fundamentals": [
@@ -5417,23 +5417,16 @@
       "pe": 19.92,
       "pb": 2.5,
       "dividend_yield": 1.55
+    },
+    {
+      "date": "2026-12-10",
+      "eps_ttm": 2.53,
+      "pe": 20.83,
+      "pb": 2.61,
+      "dividend_yield": 1.48
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-03",
-      "foreign_buy": 3108,
-      "foreign_sell": 3658,
-      "foreign_net": -550,
-      "trust_buy": 0,
-      "trust_sell": 13,
-      "trust_net": -13,
-      "dealer_buy": 316,
-      "dealer_sell": 513,
-      "dealer_net": -197,
-      "margin_balance": 24166,
-      "short_balance": 301
-    },
     {
       "date": "2026-09-04",
       "foreign_buy": 3294,
@@ -6329,11 +6322,25 @@
       "dealer_net": 96,
       "margin_balance": 16499,
       "short_balance": 36
+    },
+    {
+      "date": "2026-12-10",
+      "foreign_buy": 3558,
+      "foreign_sell": 3489,
+      "foreign_net": 69,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 79,
+      "dealer_sell": 149,
+      "dealer_net": -70,
+      "margin_balance": 16656,
+      "short_balance": 51
     }
   ],
   "ownership": {
-    "foreign_pct": 4.45,
-    "date": "2026-12-08"
+    "foreign_pct": 4.46,
+    "date": "2026-12-10"
   },
   "monthly_revenue": [
     {
@@ -6578,5 +6585,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-09 21:00"
+  "exported_at": "2026-12-10 21:35"
 }
