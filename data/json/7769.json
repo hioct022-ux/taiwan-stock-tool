@@ -2761,6 +2761,17 @@
       "value": 1263724965.0,
       "change": 65.0,
       "change_pct": 2.17
+    },
+    {
+      "date": "2026-12-11",
+      "open": 2825.0,
+      "high": 2850.0,
+      "low": 2750.0,
+      "close": 2750.0,
+      "volume": 740509,
+      "value": 2054141675.0,
+      "change": -305.0,
+      "change_pct": -9.98
     }
   ],
   "fundamentals": [
@@ -3785,23 +3796,16 @@
       "pe": 26.78,
       "pb": 8.69,
       "dividend_yield": 2.13
+    },
+    {
+      "date": "2026-12-11",
+      "eps_ttm": 114.11,
+      "pe": 24.1,
+      "pb": 7.83,
+      "dividend_yield": 2.36
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-04",
-      "foreign_buy": 254,
-      "foreign_sell": 213,
-      "foreign_net": 41,
-      "trust_buy": 0,
-      "trust_sell": 6,
-      "trust_net": -6,
-      "dealer_buy": 4,
-      "dealer_sell": 6,
-      "dealer_net": -2,
-      "margin_balance": 431,
-      "short_balance": 0
-    },
     {
       "date": "2026-09-07",
       "foreign_buy": 739,
@@ -4697,13 +4701,37 @@
       "dealer_net": -8,
       "margin_balance": 616,
       "short_balance": 1
+    },
+    {
+      "date": "2026-12-11",
+      "foreign_buy": 157,
+      "foreign_sell": 459,
+      "foreign_net": -302,
+      "trust_buy": 155,
+      "trust_sell": 51,
+      "trust_net": 104,
+      "dealer_buy": 24,
+      "dealer_sell": 28,
+      "dealer_net": -5,
+      "margin_balance": 604,
+      "short_balance": 1
     }
   ],
   "ownership": {
-    "foreign_pct": 19.6,
-    "date": "2026-12-10"
+    "foreign_pct": 19.44,
+    "date": "2026-12-11"
   },
   "monthly_revenue": [
+    {
+      "rev_year": 2026,
+      "rev_month": 11,
+      "avail_date": "2026-12-11",
+      "revenue": 5241066,
+      "yoy_pct": 73.23,
+      "mom_pct": 0.34,
+      "cum_yoy_pct": 89.95,
+      "revenue_last_y": 3025370
+    },
     {
       "rev_year": 2026,
       "rev_month": 10,
@@ -4933,18 +4961,8 @@
       "mom_pct": 22.59,
       "cum_yoy_pct": 47.45,
       "revenue_last_y": 619444
-    },
-    {
-      "rev_year": 2024,
-      "rev_month": 11,
-      "avail_date": "2024-12-11",
-      "revenue": 1555907,
-      "yoy_pct": 357.95,
-      "mom_pct": 3.94,
-      "cum_yoy_pct": 36.24,
-      "revenue_last_y": 339748
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-10 21:35"
+  "exported_at": "2026-12-11 22:34"
 }

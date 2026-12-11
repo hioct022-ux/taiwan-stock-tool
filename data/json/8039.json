@@ -2,17 +2,6 @@
   "code": "8039",
   "prices": [
     {
-      "date": "2025-04-24",
-      "open": 42.3,
-      "high": 42.65,
-      "low": 41.95,
-      "close": 42.1,
-      "volume": 718463,
-      "value": 30342238.0,
-      "change": 0.2,
-      "change_pct": 0.48
-    },
-    {
       "date": "2025-04-25",
       "open": 42.75,
       "high": 43.0,
@@ -4400,6 +4389,17 @@
       "value": 801355478.0,
       "change": 2.5,
       "change_pct": 1.7
+    },
+    {
+      "date": "2026-12-11",
+      "open": 138.5,
+      "high": 139.0,
+      "low": 135.0,
+      "close": 135.0,
+      "volume": 2892492,
+      "value": 392253720.0,
+      "change": -14.5,
+      "change_pct": -9.7
     }
   ],
   "fundamentals": [
@@ -5424,23 +5424,16 @@
       "pe": 48.86,
       "pb": 3.53,
       "dividend_yield": 1.33
+    },
+    {
+      "date": "2026-12-11",
+      "eps_ttm": 3.06,
+      "pe": 44.12,
+      "pb": 3.19,
+      "dividend_yield": 1.47
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-04",
-      "foreign_buy": 10770,
-      "foreign_sell": 14586,
-      "foreign_net": -3816,
-      "trust_buy": 56,
-      "trust_sell": 0,
-      "trust_net": 56,
-      "dealer_buy": 1070,
-      "dealer_sell": 865,
-      "dealer_net": 206,
-      "margin_balance": 21842,
-      "short_balance": 2287
-    },
     {
       "date": "2026-09-07",
       "foreign_buy": 4066,
@@ -6336,13 +6329,37 @@
       "dealer_net": -9,
       "margin_balance": 13859,
       "short_balance": 2527
+    },
+    {
+      "date": "2026-12-11",
+      "foreign_buy": 761,
+      "foreign_sell": 1457,
+      "foreign_net": -696,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 13,
+      "dealer_sell": 111,
+      "dealer_net": -99,
+      "margin_balance": 13753,
+      "short_balance": 2506
     }
   ],
   "ownership": {
-    "foreign_pct": 15.85,
-    "date": "2026-12-10"
+    "foreign_pct": 15.56,
+    "date": "2026-12-11"
   },
   "monthly_revenue": [
+    {
+      "rev_year": 2026,
+      "rev_month": 11,
+      "avail_date": "2026-12-11",
+      "revenue": 752734,
+      "yoy_pct": -16.67,
+      "mom_pct": -5.01,
+      "cum_yoy_pct": -5.92,
+      "revenue_last_y": 903373
+    },
     {
       "rev_year": 2026,
       "rev_month": 10,
@@ -6572,18 +6589,8 @@
       "mom_pct": -0.23,
       "cum_yoy_pct": 21.93,
       "revenue_last_y": 672324
-    },
-    {
-      "rev_year": 2024,
-      "rev_month": 11,
-      "avail_date": "2024-12-11",
-      "revenue": 743828,
-      "yoy_pct": 0.26,
-      "mom_pct": -0.09,
-      "cum_yoy_pct": 22.97,
-      "revenue_last_y": 741860
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-10 21:35"
+  "exported_at": "2026-12-11 22:34"
 }
