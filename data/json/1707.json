@@ -2,17 +2,6 @@
   "code": "1707",
   "prices": [
     {
-      "date": "2025-04-30",
-      "open": 137.0,
-      "high": 137.0,
-      "low": 136.0,
-      "close": 136.0,
-      "volume": 120401,
-      "value": 16448123.0,
-      "change": -1.5,
-      "change_pct": -1.09
-    },
-    {
       "date": "2025-05-02",
       "open": 136.5,
       "high": 138.0,
@@ -4400,6 +4389,17 @@
       "value": 12111825.0,
       "change": 0.2,
       "change_pct": 0.27
+    },
+    {
+      "date": "2026-12-17",
+      "open": 74.0,
+      "high": 75.8,
+      "low": 74.0,
+      "close": 75.1,
+      "volume": 66009,
+      "value": 4972348.0,
+      "change": 0.7,
+      "change_pct": 0.94
     }
   ],
   "fundamentals": [
@@ -5452,23 +5452,16 @@
       "pe": 10.36,
       "pb": 1.05,
       "dividend_yield": 8.06
+    },
+    {
+      "date": "2026-12-17",
+      "eps_ttm": 7.18,
+      "pe": 10.46,
+      "pb": 1.06,
+      "dividend_yield": 7.99
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-10",
-      "foreign_buy": 108,
-      "foreign_sell": 79,
-      "foreign_net": 29,
-      "trust_buy": 0,
-      "trust_sell": 0,
-      "trust_net": 0,
-      "dealer_buy": 0,
-      "dealer_sell": 3,
-      "dealer_net": -3,
-      "margin_balance": 406,
-      "short_balance": 0
-    },
     {
       "date": "2026-09-11",
       "foreign_buy": 202,
@@ -6364,11 +6357,25 @@
       "dealer_net": 2,
       "margin_balance": 383,
       "short_balance": 1
+    },
+    {
+      "date": "2026-12-17",
+      "foreign_buy": 29,
+      "foreign_sell": 27,
+      "foreign_net": 2,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 1,
+      "dealer_sell": 2,
+      "dealer_net": -1,
+      "margin_balance": 382,
+      "short_balance": 1
     }
   ],
   "ownership": {
     "foreign_pct": 11.01,
-    "date": "2026-12-16"
+    "date": "2026-12-17"
   },
   "monthly_revenue": [
     {
@@ -6613,5 +6620,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-16 21:06"
+  "exported_at": "2026-12-17 21:40"
 }
