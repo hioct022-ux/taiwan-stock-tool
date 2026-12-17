@@ -3571,16 +3571,23 @@ def render_score(result, code, name, prices=None, fund_data=None, chips_all=None
         if _sck_title and _sck_items:
             _sck_hit  = sum(1 for ok, _ in _sck_items if ok)
             _sck_html = ''.join(h for _, h in _sck_items)
-            st.markdown(
-                f'<div style="background:#141720;border:1px solid #252a38;'
-                f'border-radius:10px;padding:14px 18px;margin-top:12px">'
-                f'<div style="font-size:15px;font-weight:700;color:{_sck_color};margin-bottom:2px">'
-                f'{_sck_title}　<span style="font-size:13px">{_sck_hit} / {len(_sck_items)} 項出現</span></div>'
-                f'<div style="font-size:11px;color:#64748b;margin-bottom:8px">{_sck_sub}</div>'
-                + _sck_html +
-                f'<div style="font-size:11px;color:#475569;margin-top:8px">{_sck_note}</div>'
-                f'</div>',
-                unsafe_allow_html=True)
+            # 2026-12-17：改為預設收起。六項都沒有經過回測；其中「評分從峰值下滑」
+            # 已實測當出場規則是虧的（十五章策略F）。保留供查看，不佔第一眼位置。
+            with st.expander(f'{_sck_title}（{_sck_hit}/{len(_sck_items)} 項）— 未經回測驗證，預設收起',
+                             expanded=False):
+                st.markdown(
+                    f'<div style="background:#141720;border:1px solid #252a38;'
+                    f'border-radius:10px;padding:14px 18px;margin-top:12px">'
+                    f'<div style="font-size:15px;font-weight:700;color:{_sck_color};margin-bottom:2px">'
+                    f'{_sck_title}　<span style="font-size:13px">{_sck_hit} / {len(_sck_items)} 項出現</span></div>'
+                    f'<div style="font-size:11px;color:#64748b;margin-bottom:8px">{_sck_sub}</div>'
+                    + _sck_html +
+                    f'<div style="font-size:11px;color:#475569;margin-top:8px">{_sck_note}</div>'
+                    f'<div style="font-size:11px;color:#f59e0b;margin-top:6px">'
+                    f'⚠️ 這六項都沒有經過回測，出現幾項不代表離轉折多近；'
+                    f'其中「評分從峰值下滑」若當出場規則，實測扣成本後是虧的（策略F）。</div>'
+                    f'</div>',
+                    unsafe_allow_html=True)
 
     # 分項評分
     col1, col2, col3 = st.columns(3)
@@ -6940,6 +6947,9 @@ def render_market():
                 f'</div>'
                 f'<div style="font-size:12px;color:#94a3b8;margin-top:8px">'
                 f'💡 {_al_advice}</div>'
+                f'<div style="font-size:11px;color:#64748b;margin-top:6px">'
+                f'這個框描述的是<b>已經發生</b>的去槓桿（跌完才觸發），不是預警；'
+                f'暫緩進場只針對新資金，已持有的部位照停損／到期規則管理。</div>'
                 f'</div>',
                 unsafe_allow_html=True)
 
@@ -6980,6 +6990,8 @@ def render_market():
                 f'<div style="font-size:14px;font-weight:700;color:{_smc};margin-bottom:10px">'
                 f'{_smh}</div>'
                 + _stress_rows_html +
+                f'<div style="font-size:11px;color:#64748b;margin-top:6px">'
+                f'以上各項都沒有經過回測，只描述目前的盤面狀態，不預測隔天漲跌、不構成出場理由。</div>'
                 f'</div>',
                 unsafe_allow_html=True)
 
@@ -7339,16 +7351,26 @@ def render_market():
             _chk_hit = sum(1 for ok, _ in _chk_items if ok)
             _chk_html = ''.join(h for _, h in _chk_items)
             # 填入頁面頂部的佔位符（大盤評分卡正下方）
-            _market_checklist_placeholder.markdown(
-                f'<div style="background:#141720;border:1px solid #252a38;'
-                f'border-radius:10px;padding:14px 18px;margin-bottom:14px">'
-                f'<div style="font-size:15px;font-weight:700;color:{_chk_color};margin-bottom:2px">'
-                f'{_chk_title}　<span style="font-size:13px">{_chk_hit} / {len(_chk_items)} 項出現</span></div>'
-                f'<div style="font-size:11px;color:#64748b;margin-bottom:8px">{_chk_sub}</div>'
-                + _chk_html +
-                f'<div style="font-size:11px;color:#475569;margin-top:8px">{_chk_note}</div>'
-                f'</div>',
-                unsafe_allow_html=True)
+            # 2026-12-17：改為預設收起的 expander。使用者回饋「設了一堆清單，感覺一點用處都沒有」，
+            # 而這份清單的六項**沒有一項經過回測**；2026-07 與 2026-10/11 兩次大跌前都沒有預警作用
+            # （十四章、十五章樣本外 Q3）。保留但不再佔據頁面頂部的第一眼位置。
+            with _market_checklist_placeholder.expander(
+                    f'{_chk_title}（{_chk_hit}/{len(_chk_items)} 項）— 未經回測驗證，預設收起',
+                    expanded=False):
+                st.markdown(
+                    f'<div style="background:#141720;border:1px solid #252a38;'
+                    f'border-radius:10px;padding:14px 18px;margin-bottom:14px">'
+                    f'<div style="font-size:15px;font-weight:700;color:{_chk_color};margin-bottom:2px">'
+                    f'{_chk_title}　<span style="font-size:13px">{_chk_hit} / {len(_chk_items)} 項出現</span></div>'
+                    f'<div style="font-size:11px;color:#64748b;margin-bottom:8px">{_chk_sub}</div>'
+                    + _chk_html +
+                    f'<div style="font-size:11px;color:#475569;margin-top:8px">{_chk_note}</div>'
+                    f'<div style="font-size:11px;color:#f59e0b;margin-top:6px">'
+                    f'⚠️ 這六項都沒有經過回測：出現幾項不代表離底部或高點多近，'
+                    f'也不能拿來預判隔天會不會大跌（2026-07、2026-10/11 兩次實測都沒有預警作用）。'
+                    f'只用來描述目前的盤面狀態。</div>'
+                    f'</div>',
+                    unsafe_allow_html=True)
     else:
         st.info('資料不足，無法進行開盤前預判（需至少5日融資融券及期貨資料）')
 
