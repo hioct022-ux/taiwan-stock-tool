@@ -2,17 +2,6 @@
   "code": "2731",
   "prices": [
     {
-      "date": "2025-05-02",
-      "open": 137.0,
-      "high": 139.5,
-      "low": 135.0,
-      "close": 139.0,
-      "volume": 1291502,
-      "value": 178296082.0,
-      "change": 3.0,
-      "change_pct": 2.21
-    },
-    {
       "date": "2025-05-05",
       "open": 145.0,
       "high": 151.5,
@@ -4400,6 +4389,17 @@
       "value": 20013113.0,
       "change": 3.5,
       "change_pct": 2.82
+    },
+    {
+      "date": "2026-12-18",
+      "open": 129.5,
+      "high": 133.5,
+      "low": 129.0,
+      "close": 132.5,
+      "volume": 394616,
+      "value": 51812476.0,
+      "change": 5.0,
+      "change_pct": 3.92
     }
   ],
   "fundamentals": [
@@ -5459,23 +5459,16 @@
       "pe": 8.78,
       "pb": 2.51,
       "dividend_yield": 10.04
+    },
+    {
+      "date": "2026-12-18",
+      "eps_ttm": 14.51,
+      "pe": 9.13,
+      "pb": 2.61,
+      "dividend_yield": 9.66
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-11",
-      "foreign_buy": 75,
-      "foreign_sell": 54,
-      "foreign_net": 21,
-      "trust_buy": 5,
-      "trust_sell": 0,
-      "trust_net": 5,
-      "dealer_buy": 1,
-      "dealer_sell": 0,
-      "dealer_net": 1,
-      "margin_balance": 820,
-      "short_balance": 6
-    },
     {
       "date": "2026-09-14",
       "foreign_buy": 90,
@@ -6371,11 +6364,25 @@
       "dealer_net": -1,
       "margin_balance": 574,
       "short_balance": 5
+    },
+    {
+      "date": "2026-12-18",
+      "foreign_buy": 179,
+      "foreign_sell": 151,
+      "foreign_net": 28,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 1,
+      "dealer_sell": 22,
+      "dealer_net": -21,
+      "margin_balance": 672,
+      "short_balance": 5
     }
   ],
   "ownership": {
     "foreign_pct": 8.09,
-    "date": "2026-12-17"
+    "date": "2026-12-18"
   },
   "monthly_revenue": [
     {
@@ -6620,5 +6627,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-17 21:40"
+  "exported_at": "2026-12-18 21:24"
 }

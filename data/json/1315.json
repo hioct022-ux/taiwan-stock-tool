@@ -2,17 +2,6 @@
   "code": "1315",
   "prices": [
     {
-      "date": "2025-04-21",
-      "open": 65.4,
-      "high": 65.4,
-      "low": 64.9,
-      "close": 65.3,
-      "volume": 13855,
-      "value": 902122.0,
-      "change": -0.1,
-      "change_pct": -0.15
-    },
-    {
       "date": "2025-04-22",
       "open": 65.3,
       "high": 65.4,
@@ -4400,6 +4389,17 @@
       "value": 1206786.0,
       "change": 0.6,
       "change_pct": 0.92
+    },
+    {
+      "date": "2026-12-18",
+      "open": 65.7,
+      "high": 66.0,
+      "low": 65.0,
+      "close": 66.0,
+      "volume": 12115,
+      "value": 793346.0,
+      "change": 0.5,
+      "change_pct": 0.76
     }
   ],
   "fundamentals": [
@@ -5459,23 +5459,16 @@
       "pe": 30.61,
       "pb": 0.39,
       "dividend_yield": 6.87
+    },
+    {
+      "date": "2026-12-18",
+      "eps_ttm": 2.14,
+      "pe": 30.84,
+      "pb": 0.39,
+      "dividend_yield": 6.82
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-11",
-      "foreign_buy": 7,
-      "foreign_sell": 5,
-      "foreign_net": 2,
-      "trust_buy": 0,
-      "trust_sell": 0,
-      "trust_net": 0,
-      "dealer_buy": 0,
-      "dealer_sell": 0,
-      "dealer_net": 0,
-      "margin_balance": 72,
-      "short_balance": 0
-    },
     {
       "date": "2026-09-14",
       "foreign_buy": 4,
@@ -6371,11 +6364,25 @@
       "dealer_net": -3,
       "margin_balance": 28,
       "short_balance": 0
+    },
+    {
+      "date": "2026-12-18",
+      "foreign_buy": 4,
+      "foreign_sell": 3,
+      "foreign_net": 1,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 2,
+      "dealer_sell": 0,
+      "dealer_net": 2,
+      "margin_balance": 29,
+      "short_balance": 0
     }
   ],
   "ownership": {
     "foreign_pct": 1.19,
-    "date": "2026-12-17"
+    "date": "2026-12-18"
   },
   "monthly_revenue": [
     {
@@ -6620,5 +6627,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-17 21:40"
+  "exported_at": "2026-12-18 21:24"
 }
