@@ -73,9 +73,9 @@ IND_NAMES = {
 
 # 視窗選項：(短窗天數, 長窗天數)
 WINDOWS = {
-    '近5日 vs 近20日':  (5, 20),
-    '近10日 vs 近60日': (10, 60),
-    '近20日 vs 近60日': (20, 60),
+    '近 5 天和近 20 天':  (5, 20),
+    '近 10 天和近 60 天': (10, 60),
+    '近 20 天和近 60 天': (20, 60),
 }
 
 MIN_SHARE   = 0.3    # 占比低於此（兩個視窗都低）就歸進「其他小類股」，避免 33 列擠爆
@@ -436,22 +436,21 @@ def render_sector_flow():
     if IS_LOCAL:
         data_date = _latest_date()
         if not data_date:
-            st.warning('DB 裡沒有 TAIEX 價格資料，無法建立交易日日曆。請先更新資料。')
+            st.warning('還沒有資料。請按左邊的「🔄 手動更新資料」。')
             return
         c1, c2 = st.columns([1.4, 2.6])
         with c1:
-            wkey = st.selectbox('比較視窗', list(WINDOWS.keys()), index=0, key='_sf_win')
+            wkey = st.selectbox('比較哪兩段時間', list(WINDOWS.keys()), index=0, key='_sf_win')
         short_n, long_n = WINDOWS[wkey]
         try:
             rows, avg_s, avg_l, span = _sector_shares(data_date, short_n, long_n)
         except Exception as e:
-            st.error(f'計算失敗：{type(e).__name__}: {e}')
+            st.error(f'算不出來：{type(e).__name__}: {e}')
             return
     else:
         PL = _cloud_payload(_get_meta_version())
         if not PL:
-            st.info('雲端還沒有類股資金流向的資料。請在本機按一次「🚀 更新並同步到雲端」。')
-            st.caption('（這一頁的雲端版讀的是 sector_flow.json，由本機匯出。）')
+            st.info('雲端還沒有這一頁的資料。請在電腦上按一次「🚀 更新並同步到雲端」。')
             return
         data_date = PL['date']
         short_n, long_n = PL['window']
@@ -459,8 +458,7 @@ def render_sector_flow():
         avg_s, avg_l, span = PL['avg_s'], PL['avg_l'], PL['span']
         c1, c2 = st.columns([1.4, 2.6])
         with c1:
-            st.caption(f'比較視窗：近{short_n}日 vs 近{long_n}日')
-            st.caption('（雲端固定此視窗；要切換請用本機版）')
+            st.caption(f'比較近 {short_n} 天和近 {long_n} 天。要比別的時間，請用電腦版。')
 
     if not rows:
         st.warning('沒有可用的成交金額資料。')
@@ -468,11 +466,9 @@ def render_sector_flow():
 
     with c2:
         _d = avg_s - avg_l
-        st.metric(f'近{short_n}日 日均成交金額',
-                  f'{avg_s:,.0f} 億',
-                  f'{_d:+,.0f} 億　vs 近{long_n}日（{avg_l:,.0f} 億）')
-    _src = '' if IS_LOCAL else f'　｜　雲端資料，匯出於 {PL.get("exported_at", "")}'
-    st.caption(f'資料日期 {span[0]} ~ {span[1]}（最新 {data_date}）{_src}')
+        st.metric(f'近 {short_n} 天，平均一天成交', f'{avg_s:,.0f} 億元')
+        st.caption(f'比近 {long_n} 天的平均（{avg_l:,.0f} 億元）{"多" if _d >= 0 else "少"} {abs(_d):,.0f} 億元')
+    st.caption(f'資料到 {data_date}。')
 
     # ── 主圖：占比變化（橫向長條，一眼看流入/流出）──
     big = [r for r in rows if max(r['s_short'], r['s_long']) >= MIN_SHARE]
@@ -480,7 +476,7 @@ def render_sector_flow():
     if small:
         big.append({
             'ind': '_other',
-            'name': f'其他小類股（{len(small)}類）',
+            'name': f'其他（{len(small)} 類）',
             's_short': sum(r['s_short'] for r in small),
             's_long':  sum(r['s_long'] for r in small),
             'delta':   sum(r['delta'] for r in small),
@@ -496,39 +492,33 @@ def render_sector_flow():
         y=[r['name'] for r in big],
         orientation='h',
         marker_color=colors,
-        text=[f"{r['delta']:+.2f}pp" for r in big],
+        text=[f"{r['delta']:+.2f}" for r in big],
         textposition='outside',
         customdata=[[r['s_short'], r['s_long'], r['value_short']] for r in big],
         hovertemplate=('<b>%{y}</b><br>'
-                       f'近{short_n}日占比：%{{customdata[0]:.2f}}%<br>'
-                       f'近{long_n}日占比：%{{customdata[1]:.2f}}%<br>'
-                       '變化：%{x:+.2f}pp<br>'
-                       '日均成交：%{customdata[2]:,.0f} 億<extra></extra>'),
+                       f'近 {short_n} 天占全部成交的 %{{customdata[0]:.2f}}%<br>'
+                       f'近 {long_n} 天占全部成交的 %{{customdata[1]:.2f}}%<br>'
+                       '相差：%{x:+.2f}<br>'
+                       '平均一天成交 %{customdata[2]:,.0f} 億元<extra></extra>'),
     ))
     fig.add_vline(x=0, line_width=1, line_color='#64748b')
     fig.update_layout(
         height=max(280, 26 * len(big)),
         margin=dict(l=8, r=60, t=10, b=28),
-        xaxis_title=f'成交金額占比變化（近{short_n}日 − 近{long_n}日，百分點）',
+        xaxis_title=f'近 {short_n} 天的占比，減掉近 {long_n} 天的占比（百分點）',
         yaxis_title=None, showlegend=False,
         plot_bgcolor='rgba(0,0,0,0)', paper_bgcolor='rgba(0,0,0,0)',
     )
     _show(fig, key='sf_bar')
 
     st.caption(
-        f'🔴 紅＝資金流入（占比上升 ＞{FLOW_CUT}pp）　🟢 綠＝流出　灰＝變化不明顯。'
-        f'　分母＝上市普通股（4碼數字、有產業代碼）當期成交金額合計，'
-        f'**不含上櫃、ETF、權證、TDR**，所以占比加總約 100%。'
-    )
-    st.caption(
-        '⚠️ 純資訊顯示，**未經任何回測驗證**：不計入評分、不影響進場門檻、'
-        '請勿當作進出場理由。占比同樣是「昨天的成交結果」算出來的，'
-        '與 2026-09-23 量到「評分是後照鏡」是同一個病根。'
-    )
+        f'紅色：這個類股占全部成交金額的比例變多。綠色：變少。灰色：相差不到 {FLOW_CUT}。'
+        f'只算上市股票，不含上櫃和 ETF。')
+    st.caption('成交金額變多，只表示買賣的人變多，不表示會漲。這一頁不影響分數，也不是買賣規則。')
 
     # ── 點選類股 → 下鑽 ──
     st.markdown('---')
-    st.markdown(f'#### 點類股名稱看成分股（近{short_n}日）')
+    st.markdown('#### 點類股的名稱，看裡面是哪些股票')
 
     sel = st.session_state.get('_sf_sel')
     listed = sorted([r for r in big if r['ind'] != '_other'],
@@ -549,13 +539,12 @@ def render_sector_flow():
                         DOWN if r['delta'] < -FLOW_CUT else FLAT)
                     st.markdown(
                         f"<div style='padding-top:6px;font-size:0.86rem'>"
-                        f"占比 <b>{r['s_short']:.2f}%</b>　"
-                        f"<span style='color:{_c}'>{r['delta']:+.2f}pp</span>　"
-                        f"<span style='color:#94a3b8'>{r['value_short']:,.0f}億/日</span>"
+                        f"占 <b>{r['s_short']:.2f}%</b>　"
+                        f"<span style='color:{_c}'>{r['delta']:+.2f}</span>　"
+                        f"<span style='color:#94a3b8'>每天 {r['value_short']:,.0f} 億</span>"
                         f"</div>", unsafe_allow_html=True)
 
     if not sel:
-        st.caption('（還沒選。點上面任一個類股名稱展開成分股明細，再點一次收起。）')
         return
 
     st.markdown('---')
@@ -572,18 +561,18 @@ def render_sector_flow():
         if len(ys) >= long_n:
             _avg = sum(ys[-long_n:]) / long_n
             f2.add_hline(y=_avg, line_dash='dash', line_color='#94a3b8',
-                         annotation_text=f'近{long_n}日均 {_avg:.2f}%')
+                         annotation_text=f'近 {long_n} 天平均 {_avg:.2f}%')
         f2.update_layout(height=220, margin=dict(l=8, r=8, t=10, b=24),
-                         yaxis_title='占全市場成交金額 %', showlegend=False,
+                         yaxis_title='占全部成交金額的 %', showlegend=False,
                          plot_bgcolor='rgba(0,0,0,0)', paper_bgcolor='rgba(0,0,0,0)')
         _show(f2, key=f'sf_series_{sel}')
-        st.caption('該類股每日成交金額占比（近60個交易日）。')
+        st.caption('近 60 個交易日，這個類股每天的成交金額，占全部上市股票的多少。')
 
     if PL is None:
         try:
             det = _sector_stocks(data_date, sel, short_n, long_n)
         except Exception as e:
-            st.error(f'成分股計算失敗：{type(e).__name__}: {e}')
+            st.error(f'算不出來：{type(e).__name__}: {e}')
             return
     else:
         # 雲端：欄名在 JSON 裡是縮寫（省檔案大小），這裡還原
@@ -591,15 +580,15 @@ def render_sector_flow():
                 'w_short': x['ws'], 'w_long': x['wl'], 'chg': x['g']}
                for x in (PL.get('detail') or {}).get(sel, [])]
     if not det:
-        st.info('這個類股在近期沒有成交資料。')
+        st.info('這個類股最近沒有成交資料。')
         return
 
     _wl = _watchlist_codes()      # 刻意每次重讀，見該函式的說明
 
     _W = [1.9, 1.0, 1.2, 1.1, 1.1, 1.1]
     hdr = st.columns(_W)
-    for col, t in zip(hdr, ['股票（⭐ 自選股可點）', '最新價', '日均成交(億)', '占本類股%',
-                            f'vs 近{long_n}日', f'近{short_n}日漲跌']):
+    for col, t in zip(hdr, ['股票', '收盤價', '平均一天成交（億）', '占這個類股',
+                            f'和近 {long_n} 天比', f'近 {short_n} 天漲跌']):
         col.markdown(f"<div style='font-size:0.82rem;color:#94a3b8'>{t}</div>",
                      unsafe_allow_html=True)
 
@@ -629,7 +618,7 @@ def render_sector_flow():
         cols[3].markdown(f"{r['w_short']:.1f}%")
         _dw = r['w_short'] - r['w_long']
         _c = UP if _dw > 0 else (DOWN if _dw < 0 else FLAT)
-        cols[4].markdown(f"<span style='color:{_c}'>{_dw:+.1f}pp</span>",
+        cols[4].markdown(f"<span style='color:{_c}'>{_dw:+.1f}</span>",
                          unsafe_allow_html=True)
         if r['chg'] is None:
             cols[5].markdown('—')
@@ -638,16 +627,6 @@ def render_sector_flow():
             cols[5].markdown(f"<span style='color:{_c2}'>{r['chg']:+.2f}%</span>",
                              unsafe_allow_html=True)
 
-    if PL is not None:
-        st.caption(f'（雲端版每類股只匯出日均成交金額前 {PL.get("top_n", EXPORT_TOP_N)} 檔；'
-                   f'完整名單請看本機版）')
-    elif len(det) > 40:
-        st.caption(f'（共 {len(det)} 檔，只列日均成交金額前 40 檔）')
-    _n_wl = sum(1 for r in det[:40] if r['code'] in _wl)
-    st.caption(f'⭐ 代表已在自選股（這一類股的前 {min(len(det), 40)} 檔裡有 {_n_wl} 檔），'
-               f'**點它直接跳到個股分析頁**。沒有 ⭐ 的不可點——'
-               f'非自選股的基本面／籌碼資料很稀疏，個股頁的評分會不完整。')
-    st.caption(f'最新價＝ {data_date} 收盤（盤後資料）。'
-               f'「占本類股%」的分母是**這個類股自己**（不是全市場），'
-               f'用來看類股內部的資金集中在哪幾檔。'
-               f'「vs 近{long_n}日」為正代表該檔在類股內的占比上升。')
+    _n = PL.get("top_n", EXPORT_TOP_N) if PL is not None else 40
+    st.caption(f'按成交金額排，最多列 {_n} 檔。有 ⭐ 的是自選股，點了可以看完整資料。'
+               f'收盤價是 {data_date} 的。')

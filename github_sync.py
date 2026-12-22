@@ -199,7 +199,7 @@ def export_to_json(code=None):
 
     # ── 匯出大盤（TAIEX）資料 ─────────────────
     try:
-        taiex_prices = get_prices('TAIEX', days=250)
+        taiex_prices = get_prices('TAIEX', days=500)   # 大盤頁要算年線（240 天）和「在年線上面幾天」
         if taiex_prices:
             with open(os.path.join(JSON_DIR, 'TAIEX.json'), 'w', encoding='utf-8') as f:
                 json.dump({'prices': taiex_prices,

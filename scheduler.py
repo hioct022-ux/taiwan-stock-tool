@@ -165,7 +165,7 @@ def get_data_status():
     if not data_date:
         return {
             'status':    'error',
-            'label':     '❌ 尚無資料，請先手動更新',
+            'label':     '還沒有資料，請按「🔄 手動更新資料」',
             'color':     'red',
             'data_date': None,
             'last_time': last_time
@@ -183,7 +183,7 @@ def get_data_status():
         # 休市日：資料是上個交易日屬正常
         return {
             'status':    'holiday',
-            'label':     f'📅 今日休市　最新收盤：{data_date}',
+            'label':     f'今天沒有開盤，資料到 {data_date}',
             'color':     'blue',
             'data_date': data_date,
             'last_time': last_time
@@ -191,7 +191,7 @@ def get_data_status():
     elif data_date == today:
         return {
             'status':    'ok',
-            'label':     f'✅ 今日收盤資料已更新　{data_date}',
+            'label':     f'✅ 今天的收盤資料已經更新（{data_date}）',
             'color':     'green',
             'data_date': data_date,
             'last_time': last_time
@@ -200,7 +200,7 @@ def get_data_status():
         # 交易日但今日資料尚未出現（TWSE 未發布或時間未到）
         return {
             'status':    'pending',
-            'label':     f'⏳ TWSE 尚未發布今日資料　最新收盤：{data_date}',
+            'label':     f'還沒有今天的資料，目前到 {data_date}',
             'color':     'orange',
             'data_date': data_date,
             'last_time': last_time
@@ -208,7 +208,7 @@ def get_data_status():
     elif diff_days <= DATA_EXPIRE_DAYS:
         return {
             'status':    'pending',
-            'label':     f'⚠️ 資料落後 {diff_days} 個交易日　最新收盤：{data_date}',
+            'label':     f'⚠️ 資料只到 {data_date}，少了 {diff_days} 天，請按更新',
             'color':     'orange',
             'data_date': data_date,
             'last_time': last_time
@@ -216,7 +216,7 @@ def get_data_status():
     else:
         return {
             'status':    'error',
-            'label':     f'❌ 資料已過期（落後 {diff_days} 個交易日）　最新收盤：{data_date}',
+            'label':     f'❌ 資料只到 {data_date}，少了 {diff_days} 天，請按更新',
             'color':     'red',
             'data_date': data_date,
             'last_time': last_time
