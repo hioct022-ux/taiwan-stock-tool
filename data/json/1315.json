@@ -2,17 +2,6 @@
   "code": "1315",
   "prices": [
     {
-      "date": "2025-04-23",
-      "open": 65.0,
-      "high": 65.5,
-      "low": 65.0,
-      "close": 65.5,
-      "volume": 11952,
-      "value": 778198.0,
-      "change": 0.5,
-      "change_pct": 0.77
-    },
-    {
       "date": "2025-04-24",
       "open": 65.5,
       "high": 65.5,
@@ -4400,6 +4389,17 @@
       "value": 635356.0,
       "change": 0.7,
       "change_pct": 1.06
+    },
+    {
+      "date": "2026-12-22",
+      "open": 66.7,
+      "high": 66.8,
+      "low": 66.3,
+      "close": 66.7,
+      "volume": 17084,
+      "value": 1139172.0,
+      "change": 0.0,
+      "change_pct": 0.0
     }
   ],
   "fundamentals": [
@@ -5473,23 +5473,16 @@
       "pe": 31.17,
       "pb": 0.4,
       "dividend_yield": 6.75
+    },
+    {
+      "date": "2026-12-23",
+      "eps_ttm": 0.0,
+      "pe": 31.17,
+      "pb": 0.4,
+      "dividend_yield": 6.75
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-15",
-      "foreign_buy": 4,
-      "foreign_sell": 11,
-      "foreign_net": -7,
-      "trust_buy": 0,
-      "trust_sell": 0,
-      "trust_net": 0,
-      "dealer_buy": 0,
-      "dealer_sell": 0,
-      "dealer_net": 0,
-      "margin_balance": 71,
-      "short_balance": 0
-    },
     {
       "date": "2026-09-16",
       "foreign_buy": 2,
@@ -6385,11 +6378,25 @@
       "dealer_net": 0,
       "margin_balance": 32,
       "short_balance": 0
+    },
+    {
+      "date": "2026-12-22",
+      "foreign_buy": 12,
+      "foreign_sell": 5,
+      "foreign_net": 7,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 0,
+      "dealer_sell": 1,
+      "dealer_net": -1,
+      "margin_balance": 35,
+      "short_balance": 0
     }
   ],
   "ownership": {
-    "foreign_pct": 1.19,
-    "date": "2026-12-18"
+    "foreign_pct": 1.2,
+    "date": "2026-12-22"
   },
   "monthly_revenue": [
     {
@@ -6634,5 +6641,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-21 21:34"
+  "exported_at": "2026-12-23 00:19"
 }
