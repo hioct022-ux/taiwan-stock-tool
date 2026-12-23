@@ -227,6 +227,16 @@ def init_db():
         )
     ''')
 
+    # ── 三大法人每天買賣金額（證交所官方，單位：元；2026-12-23）──
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS inst_amount (
+            date        TEXT PRIMARY KEY,
+            foreign_amt INTEGER,
+            trust_amt   INTEGER,
+            dealer_amt  INTEGER
+        )
+    ''')
+
     # ── 三大法人現貨每日市場彙總（供雲端使用）──
     c.execute('''
         CREATE TABLE IF NOT EXISTS chips_market_agg (
@@ -911,6 +921,57 @@ def get_t86_ranking_bottom(date=None, sort_by='trust_net', top=15):
     cols = ['code', 'name', 'foreign_buy', 'foreign_sell', 'foreign_net',
             'trust_buy', 'trust_sell', 'trust_net', 'dealer_net', 'total_net']
     return [dict(zip(cols, r)) for r in rows], date
+
+def save_inst_amount(date, foreign_amt, trust_amt, dealer_amt):
+    """三大法人當天買賣金額差額（元，正數是買超）。"""
+    conn = get_conn()
+    with conn:
+        conn.execute('INSERT OR REPLACE INTO inst_amount VALUES (?,?,?,?)',
+                     (date, int(foreign_amt), int(trust_amt), int(dealer_amt)))
+    conn.close()
+
+
+def get_inst_amount(days=20):
+    """最近 days 個交易日，舊到新。key：date, foreign_amt, trust_amt, dealer_amt（元）"""
+    conn = get_conn()
+    rows = conn.execute('SELECT date, foreign_amt, trust_amt, dealer_amt FROM inst_amount '
+                        'ORDER BY date DESC LIMIT ?', (days,)).fetchall()
+    conn.close()
+    return [dict(zip(('date', 'foreign_amt', 'trust_amt', 'dealer_amt'), r)) for r in reversed(rows)]
+
+
+def avg_price(p):
+    """當天平均成交價＝成交金額 ÷ 成交股數；沒有成交金額或算出來不合理，就用收盤價。"""
+    vol, val, close = p.get('volume') or 0, p.get('value') or 0, p.get('close') or 0
+    if vol > 0 and val > 0:
+        a = val / vol
+        if (p.get('low') or 0) * 0.98 <= a <= (p.get('high') or 0) * 1.02:
+            return a
+    return close
+
+
+def get_t86_by_amount(date, key='foreign_net', top=15, bottom=False):
+    """
+    法人買賣超排行，照**金額**排（張數 × 當天平均成交價，估算；單位元）。
+    key：foreign_net／trust_net／total_net。每列多一個 'amt'。當天沒有股價資料時回傳 []。
+    估算與證交所官方總額比對：2026-12-22 外資 -150／-158 億，12-15 投信 -201／-199 億。
+    """
+    if key not in ('foreign_net', 'trust_net', 'total_net'):
+        key = 'foreign_net'
+    conn = get_conn()
+    rows = conn.execute(f'''
+        SELECT t.code, t.name, t.{key}, p.close, p.high, p.low, p.volume, p.value
+        FROM t86_ranking t JOIN prices p ON p.code = t.code AND p.date = t.date
+        WHERE t.date = ? AND t.{key} != 0''', (date,)).fetchall()
+    conn.close()
+    out = []
+    for code, name, net, close, high, low, vol, val in rows:
+        a = avg_price({'close': close, 'high': high, 'low': low, 'volume': vol, 'value': val})
+        if a:
+            out.append({'code': code, 'name': name, 'net': net, 'amt': round(net * 1000 * a)})
+    out.sort(key=lambda r: r['amt'], reverse=not bottom)
+    return [r for r in out[:top] if (r['amt'] < 0) == bottom]
+
 
 def get_t86_last_date():
     """取得 T86 資料最後日期"""

@@ -140,7 +140,7 @@ MARGIN_RATIO_WARNING  = 1.0   # 超過此值偏警戒（%）
 MARGIN_RATIO_DANGER   = 1.2   # 超過此值高度警戒（%）
 
 # ── 版本資訊 ────────────────────────────
-VERSION = 'v4.0'
+VERSION = 'v4.1'
 VERSION_DATE = '2026/12/23'
-VERSION_NOTE = '大盤頁只放事實、買進固定 65 分、訊息全部改成白話'
+VERSION_NOTE = '新增今天總整理、三大法人買賣改成金額'
 

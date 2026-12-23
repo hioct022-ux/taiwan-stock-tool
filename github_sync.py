@@ -211,7 +211,7 @@ def export_to_json(code=None):
 
     # ── 匯出三大法人排行（T86）─────────────────
     try:
-        from database import get_t86_ranking, get_t86_last_date
+        from database import get_t86_ranking, get_t86_last_date, get_t86_by_amount
         t86_date = get_t86_last_date()
         if t86_date:
             rows_trust,   _ = get_t86_ranking(t86_date, sort_by='trust_net',   top=15)
@@ -229,6 +229,9 @@ def export_to_json(code=None):
                 'foreign_bot':  rows_foreign_s,
                 'total_top':    rows_total,
                 'total_bot':    rows_total_s,
+                # 照金額排的排行（雲端沒有全市場股價，算好再帶過去）
+                'by_amount': {f'{k}{"_bot" if b else "_top"}': get_t86_by_amount(t86_date, k, 15, b)
+                              for k in ('trust_net', 'foreign_net', 'total_net') for b in (False, True)},
                 'exported_at':  datetime.now().strftime('%Y-%m-%d %H:%M'),
             }
             with open(os.path.join(JSON_DIR, 't86.json'), 'w', encoding='utf-8') as f:
@@ -295,14 +298,14 @@ def export_to_json(code=None):
         print(f'匯出大盤本益比失敗：{e}')
 
     try:
-        from database import get_chips_market_aggregate
+        from database import get_chips_market_aggregate, get_inst_amount
         # ⚠️ 2026-10-07：30 → 300 天。Signal 4 改用滾動百分位後至少需要 60 天歷史
         #    （indicators.PCT_MIN_N），只給 30 天的話**雲端的 S4 會永遠是 0 分**，
         #    與本機差距可達 ±4 分 ⇒ 大盤評分差 ±20 分。檔案只多數 KB。
         agg_rows = get_chips_market_aggregate(days=300)
         if agg_rows:
             with open(os.path.join(JSON_DIR, 'chips_market_agg.json'), 'w', encoding='utf-8') as f:
-                json.dump({'rows': agg_rows,
+                json.dump({'rows': agg_rows, 'amounts': get_inst_amount(60),
                            'exported_at': datetime.now().strftime('%Y-%m-%d %H:%M')},
                           f, ensure_ascii=False)
             print(f'匯出三大法人現貨彙總：{len(agg_rows)} 天')

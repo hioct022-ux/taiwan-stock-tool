@@ -675,6 +675,37 @@ def _fetch_t86_chips_for_date(date_str_yyyymmdd):
     return count, date_str
 
 
+def _refill_zero_chip_days(days=320):
+    """
+    重抓「有資料、但法人買賣整天都是 0」的日子（陷阱61）。
+    那是法人資料沒抓到、融資程式卻先建了一筆空白資料造成的；用「有沒有資料」檢查會以為已經抓過。
+    重抓時保留原本的融資融券。回傳補好幾天。
+    """
+    from database import get_conn
+    since = (datetime.now() - timedelta(days=days)).strftime('%Y-%m-%d')
+    conn = get_conn()
+    bad = [r[0] for r in conn.execute(
+        'SELECT date FROM chips WHERE date >= ? GROUP BY date HAVING COUNT(*) >= 300 '
+        'AND SUM(foreign_net != 0 OR trust_net != 0) < COUNT(*) * 0.1 ORDER BY date', (since,))]
+    done = 0
+    for d in bad:
+        keep = conn.execute('SELECT margin_balance, short_balance, code FROM chips WHERE date=?', (d,)).fetchall()
+        try:
+            n, got = _fetch_t86_chips_for_date(d.replace('-', ''))
+        except Exception as e:
+            print(f'  法人買賣 {d} 重抓失敗：{type(e).__name__}')
+            continue
+        if n and got == d:
+            with conn:
+                conn.executemany(f"UPDATE chips SET margin_balance=?, short_balance=? WHERE code=? AND date='{d}'",
+                                 keep)
+            done += 1
+            print(f'  [補齊] {d} 的法人買賣原本整天是 0，已重抓 {n} 檔')
+        time.sleep(0.5)
+    conn.close()
+    return done
+
+
 def fetch_chips():
     """
     抓取 T86 個股三大法人買賣超，存入 chips 表。
@@ -711,6 +742,7 @@ def fetch_chips():
                 time.sleep(0.5)
             if _backfilled:
                 print(f'三大法人補齊完成：共 {_backfilled} 筆')
+        _refill_zero_chip_days()
     except Exception as e:
         print(f'三大法人補齊漏掉交易日時發生錯誤（不影響今日抓取）：{e}')
 
@@ -2102,6 +2134,12 @@ def fetch_all():
     except Exception as e:
         errors.append(f'加權指數：{e}')
 
+    # ── 三大法人買賣金額（要在大盤之後，用大盤的日期找缺哪天）──
+    try:
+        fetch_inst_amount()
+    except Exception as e:
+        errors.append(f'三大法人金額：{e}')
+
     # ── 大盤融資融券彙總 ──────────────────────
     try:
         fetch_market_margin()
@@ -3367,6 +3405,8 @@ def fetch_taiex(months=6, force=False):
 
         for ts, row in hist.iterrows():
             date_str = ts.strftime('%Y-%m-%d')
+            # 比最新一天舊的一律跳過 ⇒ 中間少掉的日子這裡補不回來（2026-12-22 就是這樣少的），
+            # 由下面的 fill_taiex_official() 用官方資料補（陷阱60）
             if not force and last_date and date_str <= last_date:
                 continue
             close = round(float(row['Close']), 2)
@@ -3403,10 +3443,159 @@ def fetch_taiex(months=6, force=False):
     else:
         print('加權指數：無新資料（請確認 yfinance 已安裝）')
 
-    # 補正成交金額（FMTQIK，比 yfinance 準確）
+    # 用證交所官方的大盤指數補缺漏、改正收盤價，再補成交金額，最後重算漲跌
+    fill_taiex_official()
     fetch_market_volume()
+    recalc_taiex_change()
 
     return len(all_rows)
+
+
+_TWSE = None
+
+
+def twse_get(url, params):
+    """
+    連證交所（會驗證憑證）。新版 Python 預設用「嚴格模式」，證交所的憑證少一個欄位會被擋；
+    這裡只關掉那個格式要求，憑證是不是真的證交所照樣會檢查。
+    """
+    global _TWSE
+    if _TWSE is None:
+        import ssl
+        import certifi
+        from requests.adapters import HTTPAdapter
+        ctx = ssl.create_default_context(cafile=certifi.where())
+        ctx.verify_flags &= ~getattr(ssl, 'VERIFY_X509_STRICT', 0)
+
+        class _A(HTTPAdapter):
+            def init_poolmanager(self, *a, **k):
+                super().init_poolmanager(*a, ssl_context=ctx, **k)
+
+        _TWSE = requests.Session()
+        _TWSE.mount('https://', _A())
+    return _TWSE.get(url, params=params, headers=HEADERS, timeout=15)
+
+
+def _parse_taiex_official(data, ym):
+    """
+    解析證交所「發行量加權股價指數歷史資料」。ym 是要求的年月 'YYYYMM'。
+    回傳 [(日期, 開, 高, 低, 收)]；月份對不上或欄位不對回傳 []（陷阱41：參數可能被忽略）。
+    """
+    if data.get('stat') != 'OK' or '收盤指數' not in ''.join(data.get('fields') or []):
+        return []
+    out = []
+    for row in data.get('data') or []:
+        d = twse_date_to_std(row[0])
+        if not str(d).replace('-', '').startswith(ym):
+            return []
+        o, h, l, c = (clean_num(x) for x in row[1:5])
+        if c > 0 and h >= l > 0:
+            out.append((d, o, h, l, c))
+    return out
+
+
+def fill_taiex_official(months=2):
+    """
+    用證交所官方指數補大盤缺的日子，並改正和官方不同的收盤價（陷阱60）。
+    回傳 (補了幾天, 改了幾天)。連不上只印訊息，fetch_market_volume() 還有第二道。
+    """
+    from database import get_conn
+    added = fixed = 0
+    first = datetime.now().replace(day=1)
+    for k in range(months):
+        ym = first.strftime('%Y%m')
+        first = (first - timedelta(days=1)).replace(day=1)
+        try:
+            r = twse_get('https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST',
+                         {'date': ym + '01', 'response': 'json'})
+            rows = _parse_taiex_official(r.json(), ym)
+        except Exception as e:
+            print(f'官方大盤指數 {ym} 沒抓到：{type(e).__name__}')
+            continue
+        conn = get_conn()
+        with conn:
+            old = dict(conn.execute("SELECT date, close FROM prices WHERE code='TAIEX'"))
+            for d, o, h, l, c in rows:
+                if d not in old:
+                    conn.execute('INSERT INTO prices (code, date, open, high, low, close, volume, value, '
+                                 'change, change_pct) VALUES (?,?,?,?,?,?,0,0,0,0)', ('TAIEX', d, o, h, l, c))
+                    added += 1
+                    print(f'  [補齊] 大盤 {d}：{c:,.2f}')
+                elif abs(old[d] - c) > 0.05:
+                    conn.execute("UPDATE prices SET open=?, high=?, low=?, close=? WHERE code='TAIEX' AND date=?",
+                                 (o, h, l, c, d))
+                    fixed += 1
+                    print(f'  [改正] 大盤 {d}：{old[d]:,.2f} → {c:,.2f}')
+        conn.close()
+        time.sleep(0.3)
+    return added, fixed
+
+
+def _parse_inst_amount(data, ymd):
+    """
+    解析證交所「三大法人買賣金額統計表」。ymd 是要求的日期 'YYYYMMDD'。
+    回傳 (外資, 投信, 自營商) 買賣差額（元）；日期不是要求的那天、或少了哪一列，回傳 None。
+    外資自營商已經算在自營商裡，不重複加（證交所附註）。
+    """
+    if data.get('stat') != 'OK' or str(data.get('date')) != ymd:
+        return None
+    if (data.get('fields') or [''])[-1] != '買賣差額':
+        return None
+    v = {}
+    for name, *_rest, diff in data.get('data') or []:
+        try:
+            v[str(name).strip()] = int(str(diff).replace(',', ''))
+        except ValueError:
+            return None
+    try:
+        f = next(x for k, x in v.items() if k.startswith('外資及陸資'))
+        d = sum(x for k, x in v.items() if k.startswith('自營商'))
+        t, total = v['投信'], v['合計']
+    except (StopIteration, KeyError):
+        return None
+    return (f, t, d) if abs(f + t + d - total) < 1000 else None
+
+
+def fetch_inst_amount():
+    """
+    三大法人每天買賣多少錢（證交所官方金額）。缺哪天補哪天，第一次會補最近約 30 個交易日。
+    回傳還缺幾天。
+    """
+    from database import save_inst_amount
+    days = _missing_trading_days('inst_amount', exclude_today=False)
+    left = 0
+    for d in days:
+        ymd = d.replace('-', '')
+        try:
+            v = _parse_inst_amount(twse_get('https://www.twse.com.tw/rwd/zh/fund/BFI82U',
+                                            {'type': 'day', 'dayDate': ymd, 'response': 'json'}).json(), ymd)
+        except Exception as e:
+            print(f'  三大法人金額 {d} 沒抓到：{type(e).__name__}')
+            v = None
+        if v:
+            save_inst_amount(d, *v)
+        else:
+            left += 1
+        time.sleep(0.8)
+    if days:
+        print(f'三大法人買賣金額：補了 {len(days) - left} 天，還缺 {left} 天')
+    return left
+
+
+def recalc_taiex_change(days=90):
+    """補了中間的日子之後，隔天的漲跌要重算（原本是跟更早的一天比）。"""
+    from database import get_conn
+    conn = get_conn()
+    with conn:
+        rows = conn.execute("SELECT date, close, change, change_pct FROM prices WHERE code='TAIEX' "
+                            'ORDER BY date DESC LIMIT ?', (days + 1,)).fetchall()[::-1]
+        for a, b in zip(rows, rows[1:]):
+            chg = round(b[1] - a[1], 2)
+            pct = round(chg / a[1] * 100, 2)
+            if abs((b[2] or 0) - chg) > 0.02 or abs((b[3] or 0) - pct) > 0.01:
+                conn.execute("UPDATE prices SET change=?, change_pct=? WHERE code='TAIEX' AND date=?",
+                             (chg, pct, b[0]))
+    conn.close()
 
 
 def _fmtqik_fetch_month(date_str, conn):
@@ -3440,6 +3629,16 @@ def _fmtqik_fetch_month(date_str, conn):
             )
             if conn.execute('SELECT changes()').fetchone()[0] > 0:
                 updated += 1
+            elif len(row) > 4 and date_std >= (datetime.now() - timedelta(days=60)).strftime('%Y-%m-%d'):
+                # 第二道：前面兩個來源都沒有這一天，至少把官方收盤價補進來。
+                # 這裡沒有開高低，先都填收盤價；漲跌由 recalc_taiex_change() 算
+                close = clean_num(row[4])
+                if close > 0:
+                    conn.execute('INSERT INTO prices (code, date, open, high, low, close, volume, value, '
+                                 'change, change_pct) VALUES (?,?,?,?,?,?,?,?,0,0)',
+                                 ('TAIEX', date_std, close, close, close, close, volume_b, value_b))
+                    updated += 1
+                    print(f'  [補齊] 大盤 {date_std}：{close:,.2f}（只有收盤價）')
         except Exception:
             continue
     return updated

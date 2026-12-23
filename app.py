@@ -15,14 +15,14 @@ sys.path.insert(0, os.path.expanduser('~/台股分析工具'))
 
 from rules_text import (BUY_SCORE, STOP_PCT, HOLD_DAYS_TXT, RULE_BUY, RULE_SELL,
                         RULE_SELL_SHORT, TRACK, STAT_PERIOD, USUAL_DAILY_MOVE, MOVE_RANGE,
-                        OLD_SIGNAL_HIT)
+                        OLD_SIGNAL_HIT, EXPECT, AFTER_DROP)
 from config import VERSION, VERSION_DATE, IS_LOCAL, WEIGHT_FUNDAMENTAL, WEIGHT_TECHNICAL, WEIGHT_CHIPS
 from database import (init_db, get_prices, get_fundamentals, get_chips,
                       get_watchlist, add_watchlist, remove_watchlist,
                       update_watchlist_tag, search_stock, get_notes,
                       save_note, update_user_note, delete_note, get_last_update,
                       get_etf_holders, get_etf_last_update, get_ownership,
-                      get_t86_ranking, get_t86_ranking_bottom, get_t86_last_date,
+                      get_t86_last_date, get_t86_by_amount, get_inst_amount, avg_price,
                       get_t86_market_aggregate, get_chips_market_aggregate,
                       get_chips_market_agg_from_table,
                       get_exdividend, get_exdividend_upcoming, get_exdividend_by_code,
@@ -476,7 +476,7 @@ def _data_integrity_report(days=30):
             conn.close()
             return {'missing': [], 'dupes': []}
 
-        _ck = f'_integrity_{tdays[-1]}_{days}'
+        _ck = f'_integrity_{tdays[0]}_{tdays[-1]}_{days}'
         if _ck in st.session_state:
             conn.close()
             return st.session_state[_ck]
@@ -500,6 +500,17 @@ def _data_integrity_report(days=30):
                     missing.append((label, miss))
             except Exception:
                 continue
+
+        # 大盤自己少了哪幾天（陷阱60）：上面全部拿大盤當日曆，大盤缺的那天會跟著隱形。
+        # ⇒ 反過來用個股對：有 500 檔以上收盤價、大盤卻沒有的日子
+        try:
+            _hole = [r[0] for r in conn.execute(
+                "SELECT date FROM chips WHERE date>=? GROUP BY date HAVING COUNT(*)>=500", (tdays[0],))
+                if r[0] not in tset and r[0] < tdays[-1]]
+            if _hole:
+                missing.append(('大盤指數', sorted(_hole)))
+        except Exception:
+            pass
 
         # 上櫃收盤「部分缺漏」（2026-11-17，陷阱57 同批發現）：上市那半會由 MI_INDEX
         # 補回，那天就「有資料」了，上面的檢查看不到上櫃整天消失。
@@ -834,6 +845,12 @@ def render_sidebar():
             except Exception as _ae:
                 st.caption(f'讀不到法人買賣：{_ae}')
             st.markdown('---')
+
+        # 今天總整理
+        if st.button('🏠 今天總整理', use_container_width=True):
+            st.session_state['page'] = 'today'
+            st.session_state.pop('current_code', None)
+            st.rerun()
 
         # 大盤分析
         if st.button('📊 大盤分析', use_container_width=True):
@@ -1838,6 +1855,23 @@ def _streak(vals):
     return n, up
 
 
+def _money(v):
+    """金額（不帶正負號）：1 億以上寫億元，1 萬以上寫萬元。"""
+    a = abs(v)
+    return (f'{a / 1e8:,.1f} 億元' if a >= 1e8 else f'{a / 1e4:,.0f} 萬元' if a >= 1e4 else f'{a:,.0f} 元')
+
+
+def _with_amount(chips_list, prices):
+    """每天的買賣超張數換成金額（元）＝張數 × 1000 × 當天平均成交價。那天沒有股價就用前一天的。"""
+    ap = {p['date']: avg_price(p) for p in prices or []}
+    out, last = [], 0
+    for r in chips_list:
+        last = ap.get(r['date']) or last
+        out.append({**r, **{k[:-3] + 'amt': (r.get(k, 0) or 0) * 1000 * last
+                            for k in ('foreign_net', 'trust_net', 'dealer_net')}})
+    return out
+
+
 def render_chips(result, code, name, chips_list, market=None, ownership_override=None, prices=None):
     if not chips_list:
         if market == 'TPEx':
@@ -1848,38 +1882,42 @@ def render_chips(result, code, name, chips_list, market=None, ownership_override
         return
 
     st.markdown('#### 三大法人買賣多少')
+    chips_list = _with_amount(chips_list, prices)
     r5, r20, r65 = chips_list[-5:], chips_list[-20:], chips_list[-65:]
-    bs = lambda n: f'{"買超" if n >= 0 else "賣超"} {abs(n):,} 張'
+    bs = lambda v: f'{"買超" if v >= 0 else "賣超"} {_money(v)}'
     boxes = []
-    for who, key in (('外資', 'foreign_net'), ('投信', 'trust_net'), ('自營商', 'dealer_net')):
-        v5  = sum(r.get(key, 0) or 0 for r in r5)
-        v20 = sum(r.get(key, 0) or 0 for r in r20)
-        n, up = _streak([r.get(key, 0) or 0 for r in r65])
-        small = f'近 20 個交易日：{bs(v20)}'
+    for who, key in (('外資', 'foreign_amt'), ('投信', 'trust_amt'), ('自營商', 'dealer_amt')):
+        v5  = sum(r[key] for r in r5)
+        v20 = sum(r[key] for r in r20)
+        lots = sum(r.get(key[:-3] + 'net', 0) or 0 for r in r5)
+        n, up = _streak([r[key] for r in r65])
+        small = f'{"買超" if lots >= 0 else "賣超"} {abs(lots):,} 張<br>近 20 個交易日：{bs(v20)}'
         if n >= 2:
             small += f'<br>已經連續 {n} 天{"買超" if up else "賣超"}'
         boxes.append((f'{who}，近 5 個交易日', bs(v5), small, '#ef4444' if v5 >= 0 else '#22c55e'))
     _fact_row(boxes)
     last = chips_list[-1]
-    st.caption(f'最新一天（{last["date"]}）：外資{bs(last.get("foreign_net", 0) or 0)}、'
-               f'投信{bs(last.get("trust_net", 0) or 0)}、自營商{bs(last.get("dealer_net", 0) or 0)}。'
+    st.caption(f'最新一天（{last["date"]}）：外資{bs(last["foreign_amt"])}、'
+               f'投信{bs(last["trust_amt"])}、自營商{bs(last["dealer_amt"])}。'
                f'買超是買的比賣的多，賣超相反。')
+    st.caption('金額是估算的：證交所只公布每檔的張數，這裡用「張數 × 當天平均成交價」換算。'
+               '分數是照張數算的，不受這個換算影響。')
 
     if len(chips_list) >= 5:
         x = [r['date'] for r in r65]
         fig = go.Figure()
-        fig.add_trace(go.Bar(x=x, y=[r.get('foreign_net', 0) for r in r65], name='外資',
+        fig.add_trace(go.Bar(x=x, y=[r['foreign_amt'] / 1e8 for r in r65], name='外資',
                              marker_color='#f97316', opacity=0.85))
-        fig.add_trace(go.Scatter(x=x, y=[r.get('trust_net', 0) for r in r65], name='投信',
+        fig.add_trace(go.Scatter(x=x, y=[r['trust_amt'] / 1e8 for r in r65], name='投信',
                                  mode='lines+markers', line=dict(color='#38bdf8', width=2), marker=dict(size=4)))
-        fig.add_trace(go.Scatter(x=x, y=[r.get('dealer_net', 0) for r in r65], name='自營商',
+        fig.add_trace(go.Scatter(x=x, y=[r['dealer_amt'] / 1e8 for r in r65], name='自營商',
                                  mode='lines', line=dict(color='#a78bfa', width=1.5, dash='dot')))
         fig.add_hline(y=0, line_color='#475569', line_width=1)
         fig.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                           font=dict(color='#e2e8f0'), height=300, margin=dict(l=0, r=0, t=40, b=0),
                           legend=dict(orientation='h', y=1.0, x=0, bgcolor='rgba(0,0,0,0)'),
-                          xaxis=dict(gridcolor='#2a2f3e'), yaxis=dict(gridcolor='#2a2f3e', tickformat=',d'))
-        st.markdown('**每天買賣超（張）**')
+                          xaxis=dict(gridcolor='#2a2f3e'), yaxis=dict(gridcolor='#2a2f3e', tickformat=',.1f'))
+        st.markdown('**每天買賣超（億元）**')
         show_chart(fig)
 
     # ── 融資融券 ──
@@ -2358,9 +2396,8 @@ def render_doc():
 ## 二、每天怎麼用
 
 1. 下午 5 點以後，按左邊的「🔄 手動更新資料」。想在手機上看，就改按「🚀 更新並同步到雲端」。
-2. 打開「📋 投資策略」，先看「手上的股票」有沒有紅色的「規則是賣出」。
-3. 再看有沒有股票達到 {BUY_SCORE} 分。
-4. 買進或賣出後，回到同一頁登錄。
+2. 看「🏠 今天總整理」（打開程式的第一頁）：今天要賣哪幾檔、可以買哪幾檔、買一次過去是賺賠多少錢。
+3. 買進或賣出後，到「📋 投資策略」頁登錄。
 
 幾天沒更新也沒關係，按一次就會把中間缺的日子補回來（上櫃股票的收盤價例外，補不回來）。
 
@@ -2441,6 +2478,7 @@ def render_doc():
 
 | 版本 | 日期 | 改了什麼 |
 |---|---|---|
+| v4.1 | 2026/12/23 | 新增「今天總整理」；三大法人買賣改成金額；修正大盤偶爾少一天的問題 |
 | v4.0 | 2026/12/23 | 大盤頁只放事實，不再每天說偏多偏空；買進門檻固定 65 分，不再跟著大盤變；所有訊息改成白話，每一分怎麼來的都列出來 |
 | v3.6 | 2026/10/08 | 補回 2018 年以來的歷史資料，修正法人買賣訊號 |
 | v3.5 | 2026/08/27 | 停損從跌 8% 改成跌 10% |
@@ -2468,7 +2506,8 @@ def render_doc():
 # ── 頁籤七：匯出分析 ────────────────────
 # ── 匯出 ────────────────────────────────
 
-def render_export(result, code, name, chips_list, fund_data=None):
+def render_export(result, code, name, chips_list, fund_data=None, prices=None):
+    chips_list = _with_amount(chips_list, prices)
     ind, fund, close = result['indicators'], result['fund'], result['close']
     v = lambda x, unit='': '沒有資料' if x in (None, '', 0) else f'{x}{unit}'
     net = lambda key, n: sum(r.get(key, 0) or 0 for r in chips_list[-n:])
@@ -2497,10 +2536,10 @@ RSI(14)：{v(ind.get("rsi"))}　KD：K={v(ind.get("k"))} D={v(ind.get("d"))}　M
 殖利率：{v(fund.get("dividend_yield"), "%")}
 股價淨值比：{v(fund.get("pb"), " 倍")}
 
-【法人與融資】（買超為正，單位：張）
-外資：近 5 日 {net("foreign_net", 5):+,}　近 20 日 {net("foreign_net", 20):+,}
-投信：近 5 日 {net("trust_net", 5):+,}　近 20 日 {net("trust_net", 20):+,}
-融資餘額 {last.get("margin_balance", 0) or 0:,}　融券餘額 {last.get("short_balance", 0) or 0:,}
+【法人與融資】（買超為正；金額是用張數 × 當天平均成交價估算）
+外資：近 5 日 {net("foreign_amt", 5) / 1e8:+,.2f} 億元（{net("foreign_net", 5):+,} 張）　近 20 日 {net("foreign_amt", 20) / 1e8:+,.2f} 億元（{net("foreign_net", 20):+,} 張）
+投信：近 5 日 {net("trust_amt", 5) / 1e8:+,.2f} 億元（{net("trust_net", 5):+,} 張）　近 20 日 {net("trust_amt", 20) / 1e8:+,.2f} 億元（{net("trust_net", 20):+,} 張）
+融資餘額 {last.get("margin_balance", 0) or 0:,} 張　融券餘額 {last.get("short_balance", 0) or 0:,} 張
 
 【這個工具的分數】
 總分 {result["total_score"]}（買進門檻 {BUY_SCORE}）
@@ -2661,6 +2700,11 @@ def _fetch_global_markets():
 # ⇒ 最上面只放「變動慢的事實」，不下偏多偏空的結論，也不給買賣建議。
 #   舊的計分收在頁面最下面（_render_old_signals），不影響任何規則。
 
+def _md(d):
+    """'2026-12-22' → '12/22'"""
+    return d[5:].replace('-', '/') if d else ''
+
+
 def _market_facts(prices):
     """從加權指數收盤價算出最上面那排事實。只描述現況，不做判斷。"""
     cl = [p['close'] for p in prices]
@@ -2685,6 +2729,7 @@ def _market_facts(prices):
     moves = [abs(cl[i] / cl[i - 1] - 1) * 100 for i in range(max(1, n - 20), n)]
     return {
         'date': prices[-1]['date'], 'close': cl[-1],
+        'prev_date': prices[-2]['date'] if n >= 2 else '',
         'chg_pct': (cl[-1] / cl[-2] - 1) * 100 if n >= 2 else 0.0,
         'chg': cl[-1] - cl[-2] if n >= 2 else 0.0,
         'top': top['close'], 'top_date': top['date'],
@@ -2707,7 +2752,7 @@ def _render_market_facts(prices):
     up_c = '#ef4444' if f['chg'] >= 0 else '#22c55e'
     c1, c2, c3, c4 = st.columns(4)
     c1.markdown(_box(f'加權指數（{f["date"]}）', f'{f["close"]:,.0f}',
-                     f'比前一個交易日{"漲" if f["chg"] >= 0 else "跌"} {abs(f["chg"]):,.0f} 點'
+                     f'比 {_md(f["prev_date"])} {"漲" if f["chg"] >= 0 else "跌"} {abs(f["chg"]):,.0f} 點'
                      f'（{f["chg_pct"]:+.2f}%）', up_c), unsafe_allow_html=True)
     if f['from_top'] >= -0.005:
         c2.markdown(_box('離近一年最高點', '就在最高點', '今天的收盤是近一年最高'),
@@ -3019,6 +3064,65 @@ def _render_old_signals(global_data, txf):
             how = f'不利（{pt} 分）' if pt > 0 else f'有利（{-pt} 分）' if pt < 0 else '不加不減'
             t += f'| {name} | {text} | {how} |\n'
         st.markdown(t)
+
+
+def _inst_amounts(days=20):
+    """三大法人每天買賣金額（元）。電腦版讀資料庫、雲端讀 chips_market_agg.json 的 amounts。"""
+    if IS_LOCAL:
+        return get_inst_amount(days)
+    try:
+        import json as _jia
+        with open(os.path.join('data', 'json', 'chips_market_agg.json'), encoding='utf-8') as _f:
+            return (_jia.load(_f).get('amounts') or [])[-days:]
+    except Exception:
+        return []
+
+
+def _render_inst_amount():
+    rows = _inst_amounts(20)
+    if not rows:
+        st.info('還沒有金額資料。' + ('按一次左邊的「🔄 手動更新資料」就會有。' if IS_LOCAL
+                               else '用電腦版按「🚀 更新並同步到雲端」之後就會有。'))
+        return
+    x = [r['date'] for r in rows]
+    y = {k: [r[k] / 1e8 for r in rows] for k in ('foreign_amt', 'trust_amt', 'dealer_amt')}
+    total = [sum(v) for v in zip(*y.values())]
+    word = lambda v: f'{"買超" if v >= 0 else "賣超"} {abs(v):,.1f} 億元'
+    red = lambda v: '#ef4444' if v >= 0 else '#22c55e'
+    boxes = []
+    for who, v in (('外資', y['foreign_amt']), ('投信', y['trust_amt']), ('自營商', y['dealer_amt']),
+                   ('三大法人合計', total)):
+        n, up = _streak(v)
+        boxes.append((f'{who}（{_md(x[-1])}）', word(v[-1]),
+                      f'最近 5 天合計：{word(sum(v[-5:]))}'
+                      + (f'<br>已經連續 {n} 天{"買超" if up else "賣超"}' if n >= 2 else ''), red(v[-1])))
+    _fact_row(boxes)
+
+    # 是哪幾檔造成的（法人排行和金額是同一天才寫）
+    if get_t86_last_date() == x[-1]:
+        top3 = lambda key, bottom: '、'.join(f'{r["name"]} {_money(r["amt"])}'
+                                             for r in _rank_by_amount(x[-1], key, bottom)[:3])
+        lines = []
+        for who, key in (('外資', 'foreign_net'), ('投信', 'trust_net')):
+            b, sl = top3(key, False), top3(key, True)
+            if b and sl:
+                lines.append(f'{who}買最多：{b}。賣最多：{sl}。')
+        _bullets(lines)
+
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08, row_heights=[0.6, 0.4],
+                        subplot_titles=('外資、投信、自營商（億元）', '三大法人合計（億元）'))
+    for key, who, c in (('foreign_amt', '外資', '#f97316'), ('trust_amt', '投信', '#38bdf8'),
+                        ('dealer_amt', '自營商', '#a78bfa')):
+        fig.add_trace(go.Bar(x=x, y=y[key], name=who, marker_color=c, opacity=0.85), row=1, col=1)
+    fig.add_trace(go.Bar(x=x, y=total, name='合計', marker_color=[red(v) for v in total], showlegend=False),
+                  row=2, col=1)
+    fig.update_layout(height=430, paper_bgcolor='#0d0f12', plot_bgcolor='#141720', barmode='group',
+                      font=dict(color='#e2e8f0', size=11), margin=dict(l=0, r=0, t=40, b=0),
+                      legend=dict(orientation='h', yanchor='bottom', y=1.05))
+    fig.update_xaxes(showgrid=False)
+    fig.update_yaxes(gridcolor='#252a38', tickformat=',.0f', zerolinecolor='#475569')
+    show_chart(fig)
+    st.caption('正數是買超、負數是賣超。這是證交所公布的金額，包含 ETF，只有上市股票，沒有上櫃。')
 
 
 def render_market():
@@ -3351,119 +3455,9 @@ def render_market():
 
     st.markdown('---')
 
-    # ── 三大法人現貨每日買賣超 ──────────────────
-    st.markdown('#### 🏦 三大法人每天買賣多少（張）')
-    # 本機用 chips 原始表彙總；雲端直接讀 JSON 檔（不經 DB，確保資料最新）
-    if IS_LOCAL:
-        _chips_agg = get_chips_market_aggregate(days=20)
-    else:
-        try:
-            import json as _jca
-            with open(os.path.join('data', 'json', 'chips_market_agg.json'), encoding='utf-8') as _f:
-                _all_rows = _jca.load(_f).get('rows', [])
-            _chips_agg = _all_rows[-20:] if len(_all_rows) > 20 else _all_rows
-        except Exception:
-            _chips_agg = get_chips_market_agg_from_table(days=20)
-
-    if not _chips_agg:
-        st.info('尚無三大法人現貨資料，請按「🔄 手動更新資料」取得。')
-    else:
-        _ca_dates   = [r['date']        for r in _chips_agg]
-        _ca_foreign = [r['foreign_net'] for r in _chips_agg]
-        _ca_trust   = [r['trust_net']   for r in _chips_agg]
-        _ca_dealer  = [r['dealer_net']  for r in _chips_agg]
-        _ca_total   = [f + t + d for f, t, d in zip(_ca_foreign, _ca_trust, _ca_dealer)]
-
-        # 最新一日指標列
-        _ca_latest = _chips_agg[-1]
-        _cac1, _cac2, _cac3, _cac4 = st.columns(4)
-        def _cc(v): return '#ef4444' if v > 0 else '#22c55e' if v < 0 else '#94a3b8'
-        def _cl(v): return f'+{v:,}' if v > 0 else f'{v:,}'
-        _cac1.markdown(f'**外資**<br><span style="font-size:20px;font-weight:700;color:{_cc(_ca_latest["foreign_net"])}">{_cl(_ca_latest["foreign_net"])}</span><br><span style="font-size:11px;color:#64748b">張　{_ca_latest["date"]}</span>', unsafe_allow_html=True)
-        _cac2.markdown(f'**投信**<br><span style="font-size:20px;font-weight:700;color:{_cc(_ca_latest["trust_net"])}">{_cl(_ca_latest["trust_net"])}</span><br><span style="font-size:11px;color:#64748b">張　{_ca_latest["date"]}</span>', unsafe_allow_html=True)
-        _cac3.markdown(f'**自營商**<br><span style="font-size:20px;font-weight:700;color:{_cc(_ca_latest["dealer_net"])}">{_cl(_ca_latest["dealer_net"])}</span><br><span style="font-size:11px;color:#64748b">張　{_ca_latest["date"]}</span>', unsafe_allow_html=True)
-        _cac4.markdown(f'**三大合計**<br><span style="font-size:20px;font-weight:700;color:{_cc(_ca_latest["foreign_net"]+_ca_latest["trust_net"]+_ca_latest["dealer_net"])}">{_cl(_ca_latest["foreign_net"]+_ca_latest["trust_net"]+_ca_latest["dealer_net"])}</span><br><span style="font-size:11px;color:#64748b">張　{_ca_latest["date"]}</span>', unsafe_allow_html=True)
-
-        st.markdown('')
-
-        # 柱狀圖：外資 / 投信 / 自營商（分組） + 三大合計折線
-        _fig_chips = make_subplots(
-            rows=2, cols=1, shared_xaxes=True,
-            vertical_spacing=0.06, row_heights=[0.6, 0.4],
-            subplot_titles=('外資、投信、自營商每天買賣超', '三大法人合計')
-        )
-
-        # 外資（固定橘色，正負靠柱子方向區分）
-        _fig_chips.add_trace(go.Bar(
-            x=_ca_dates, y=_ca_foreign, name='外資',
-            marker_color='#f97316', opacity=0.85
-        ), row=1, col=1)
-        # 投信（固定藍色）
-        _fig_chips.add_trace(go.Bar(
-            x=_ca_dates, y=_ca_trust, name='投信',
-            marker_color='#38bdf8', opacity=0.85
-        ), row=1, col=1)
-        # 自營商（固定紫色）
-        _fig_chips.add_trace(go.Bar(
-            x=_ca_dates, y=_ca_dealer, name='自營商',
-            marker_color='#a78bfa', opacity=0.75
-        ), row=1, col=1)
-        # 三大合計柱狀
-        _fig_chips.add_trace(go.Bar(
-            x=_ca_dates, y=_ca_total, name='三大合計',
-            marker_color=['#ef4444' if v >= 0 else '#22c55e' for v in _ca_total],
-            opacity=0.9
-        ), row=2, col=1)
-        # 7日移動平均線
-        _ca_total_ma7 = [
-            sum(_ca_total[max(0, i-6):i+1]) / len(_ca_total[max(0, i-6):i+1])
-            for i in range(len(_ca_total))
-        ]
-        _fig_chips.add_trace(go.Scatter(
-            x=_ca_dates, y=_ca_total_ma7, name='7日平均',
-            line=dict(color='#f59e0b', width=1.5, dash='dot'),
-            showlegend=True
-        ), row=2, col=1)
-        # 零基準線
-        _fig_chips.add_hline(y=0, line_color='#475569', line_width=1, row=1, col=1)
-        _fig_chips.add_hline(y=0, line_color='#475569', line_width=1, row=2, col=1)
-
-        _fig_chips.update_layout(
-            height=450,
-            paper_bgcolor='#0d0f12', plot_bgcolor='#141720',
-            font=dict(color='#e2e8f0', size=11),
-            barmode='group',
-            legend=dict(orientation='h', yanchor='bottom', y=1.02),
-            xaxis=dict(showgrid=False, tickformat='%m/%d'),
-            yaxis=dict(showgrid=True, gridcolor='#252a38', tickformat=','),
-            xaxis2=dict(showgrid=False, tickformat='%m/%d'),
-            yaxis2=dict(showgrid=True, gridcolor='#252a38', tickformat=','),
-            margin=dict(l=0, r=0, t=40, b=0)
-        )
-        show_chart(_fig_chips)
-        st.caption('正數是買超、負數是賣超。只算上市股票，不含 ETF。資料來源：證交所。')
-
-        def _streak(vals):
-            """回傳 (買超/賣超, 連續天數)。"""
-            s = 1 if vals[-1] > 0 else -1 if vals[-1] < 0 else 0
-            k = 0
-            for v in reversed(vals):
-                if s and v * s > 0:
-                    k += 1
-                else:
-                    break
-            return ('買超' if s > 0 else '賣超'), k
-
-        def _bs(v):
-            return f'買超 {v:,} 張' if v > 0 else f'賣超 {abs(v):,} 張' if v < 0 else '買賣一樣多'
-        _fa, _fk = _streak(_ca_foreign)
-        _ta, _tk = _streak(_ca_trust)
-        _bullets([
-            f'{_ca_dates[-1]} 三大法人合計{_bs(_ca_total[-1])}。',
-            f'外資連續 {_fk} 天{_fa}，最近 5 天合計{_bs(sum(_ca_foreign[-5:]))}。' if _fk else '',
-            f'投信連續 {_tk} 天{_ta}，最近 5 天合計{_bs(sum(_ca_trust[-5:]))}。' if _tk else '',
-        ])
-
+    # ── 三大法人每天買賣金額（證交所官方）──────────────────
+    st.markdown('#### 🏦 三大法人每天買賣多少錢')
+    _render_inst_amount()
     st.markdown('---')
 
     # ── 台指期三大法人未平倉 ─────────────────
@@ -3710,6 +3704,18 @@ def render_market():
 
 
 # ── 法人買超排行榜 ───────────────────────
+def _rank_by_amount(date, key, bottom):
+    """買賣超金額排行。電腦版當場算；雲端沒有全市場股價，讀電腦版算好的 t86.json。"""
+    if IS_LOCAL:
+        return get_t86_by_amount(date, key, 15, bottom)
+    try:
+        import json as _jrk
+        with open(os.path.join('data', 'json', 't86.json'), encoding='utf-8') as _f:
+            return _jrk.load(_f).get('by_amount', {}).get(f'{key}{"_bot" if bottom else "_top"}', [])
+    except Exception:
+        return []
+
+
 def render_ranking():
     st.markdown('## 🏆 三大法人買賣超排行榜')
 
@@ -3727,62 +3733,33 @@ def render_ranking():
         '快要除權息',
     ])
 
-    def make_table(rows, net_col, net_label, is_sell=False):
+    def make_table(key, who, bottom):
+        rows = _rank_by_amount(last_date, key, bottom)
+        st.markdown(f'#### {who}{"賣超" if bottom else "買超"}金額最多的 15 檔')
         if not rows:
-            st.info('無資料')
+            st.info('還沒有這一天的資料。請先更新一次。')
             return
+        color = '#22c55e' if bottom else '#ef4444'
         for i, r in enumerate(rows, 1):
-            net = r.get(net_col, 0)
-            color = '#22c55e' if is_sell else '#ef4444'
-            buy_key  = net_col.replace('net', 'buy')
-            sell_key = net_col.replace('net', 'sell')
-            buy_val  = r.get(buy_key, 0)
-            sell_val = r.get(sell_key, 0)
+            c0, c1, c2, c3 = st.columns([0.5, 3, 2.2, 2])
+            c0.markdown(f'**{i}**')
+            if c1.button(f'{r["code"]} {r["name"]}', key=f'rk_{key}_{bottom}_{r["code"]}',
+                         use_container_width=True):
+                st.session_state['current_code'] = r['code']
+                st.session_state['page'] = 'stock'
+                st.rerun()
+            c2.markdown(f'<div style="padding:6px 0;color:{color};font-weight:700">'
+                        f'{"賣超" if bottom else "買超"} {_money(r["amt"])}</div>', unsafe_allow_html=True)
+            c3.markdown(f'<div style="padding:6px 0;color:#94a3b8;font-size:13px">{abs(r["net"]):,} 張</div>',
+                        unsafe_allow_html=True)
+        st.caption('照金額排名。金額是用「張數 × 當天平均成交價」估算的。點股票名稱可以看那一檔。')
 
-            c0, c1, c2, c3, c4, c5 = st.columns([0.5, 1.3, 2.8, 1.8, 1.8, 2])
-            c0.markdown(f'**#{i}**')
-            c1.markdown(f'`{r["code"]}`')
-            c2.markdown(f'**{r["name"]}**')
-            if buy_val or sell_val:
-                c3.caption(f'買 {buy_val:,}')
-                c4.caption(f'賣 {sell_val:,}')
-            c5.markdown(
-                f'<span style="color:{color};font-weight:bold">'
-                f'{net_label} {net:+,} 張</span>',
-                unsafe_allow_html=True
-            )
-        st.markdown('---')
-        st.caption('想看某一檔，在左邊輸入代號搜尋。')
-
-    with tabs[0]:
-        rows, _ = get_t86_ranking(last_date, sort_by='trust_net', top=15)
-        st.markdown('#### 投信買超最多的 15 檔')
-        make_table(rows, 'trust_net', '投信')
-
-    with tabs[1]:
-        rows, _ = get_t86_ranking_bottom(last_date, sort_by='trust_net', top=15)
-        st.markdown('#### 投信賣超最多的 15 檔')
-        make_table(rows, 'trust_net', '投信', is_sell=True)
-
-    with tabs[2]:
-        rows, _ = get_t86_ranking(last_date, sort_by='foreign_net', top=15)
-        st.markdown('#### 外資買超最多的 15 檔')
-        make_table(rows, 'foreign_net', '外資')
-
-    with tabs[3]:
-        rows, _ = get_t86_ranking_bottom(last_date, sort_by='foreign_net', top=15)
-        st.markdown('#### 外資賣超最多的 15 檔')
-        make_table(rows, 'foreign_net', '外資', is_sell=True)
-
-    with tabs[4]:
-        rows, _ = get_t86_ranking(last_date, sort_by='total_net', top=15)
-        st.markdown('#### 三大法人加起來，買超最多的 15 檔')
-        make_table(rows, 'total_net', '合計')
-
-    with tabs[5]:
-        rows, _ = get_t86_ranking_bottom(last_date, sort_by='total_net', top=15)
-        st.markdown('#### 三大法人加起來，賣超最多的 15 檔')
-        make_table(rows, 'total_net', '合計', is_sell=True)
+    for tab, key, who, bottom in ((tabs[0], 'trust_net', '投信', False), (tabs[1], 'trust_net', '投信', True),
+                                  (tabs[2], 'foreign_net', '外資', False), (tabs[3], 'foreign_net', '外資', True),
+                                  (tabs[4], 'total_net', '三大法人合計', False),
+                                  (tabs[5], 'total_net', '三大法人合計', True)):
+        with tab:
+            make_table(key, who, bottom)
 
     with tabs[6]:
         st.markdown('#### 未來 30 天要除權息的股票')
@@ -4512,11 +4489,195 @@ def render_strategy():
                f'只有 {T["beat"]} 次贏過 0050。這是過去的結果，不代表以後也會一樣。')
 
 
+# ── 今天總整理（打開程式的第一頁，2026-12-23）────────────────
+def _after_drop_text(loss_pct):
+    """目前賠 loss_pct%（正數）時，過去跌到差不多幅度、沒有賣的人一年後怎麼樣。跌不到 10% 回傳空字串。"""
+    hit = [r for r in AFTER_DROP if loss_pct >= r[0]]
+    if not hit:
+        return ''
+    x, back, more, beat = hit[-1]
+    return (f'過去跌了 {x}% 還沒賣的，每 100 次裡：一年內回到買進價的有 {back} 次，'
+            f'中間又再跌 10% 以上的有 {more} 次，一年後贏過改買 0050 的有 {beat} 次。')
+
+
+def _todo_lines(hold):
+    """手上股票照規則今天要做的事。回傳 (要賣的, 要按續抱的, 快到停損價的, 不用動的)，各是 [(持股, 說明)]。"""
+    sell, renew, near, keep = [], [], [], []
+    for p in hold:
+        flag, _, text = _position_status(p, _latest_close(p['code']))
+        if flag == '🔴':
+            sell.append((p, text.replace('，規則是賣出', '')))
+        elif flag == '⏰':
+            sc = _score_for_code(p['code'])
+            if sc is not None and sc >= BUY_SCORE:
+                renew.append((p, f'抱滿 {HOLD_DAYS_TXT} 天，分數 {sc}'))
+            elif sc is not None:
+                sell.append((p, f'抱滿 {HOLD_DAYS_TXT} 天，分數 {sc}，低於 {BUY_SCORE}'))
+            else:
+                near.append((p, f'抱滿 {HOLD_DAYS_TXT} 天，但分數算不出來'))
+        elif flag == '⚠️':
+            near.append((p, text))
+        else:
+            keep.append((p, text))
+    return sell, renew, near, keep
+
+
+def render_today():
+    st.markdown('## 🏠 今天總整理')
+    tpx = get_prices('TAIEX', days=400)
+    if len(tpx) < 2:
+        st.warning('還沒有資料，請先按左邊的「🔄 手動更新資料」。' if IS_LOCAL else '還沒有資料。')
+        return
+    f = _market_facts(tpx)
+    st.caption(f'用 {f["date"]} 的收盤資料整理。')
+
+    can_see = IS_LOCAL or bool(st.session_state.get('_pos_unlocked'))
+    hold = get_positions('holding') if can_see else []
+    watch = get_watchlist()
+    score = _watchlist_scores(watch) if watch else {}
+    ok = sorted(((w, score.get(w['code'], 0)) for w in watch if score.get(w['code'], 0) >= BUY_SCORE),
+                key=lambda x: -x[1])
+    held = {p['code'] for p in hold}
+    ok_new = [x for x in ok if x[0]['code'] not in held]
+    sell, renew, near, keep = _todo_lines(hold)
+    room = max(0, 5 - len(held - {p['code'] for p, _ in sell}))
+    names = lambda xs: '、'.join(f'{p["name"]}（{t}）' for p, t in xs)
+
+    # ── 1. 今天要做的事 ──
+    li = []
+    if not can_see:
+        li.append('🔒 <b>手上的股票：</b>在左邊「我的股票」輸入密碼後，這裡才會列出來。')
+    elif not hold:
+        li.append('📌 <b>手上的股票：</b>沒有登錄任何股票。')
+    if sell:
+        li.append(f'🔴 <b>賣出 {len(sell)} 檔：</b>{names(sell)}')
+    if renew:
+        li.append(f'🟢 <b>續抱 {len(renew)} 檔：</b>{names(renew)}。到「📋 投資策略」頁按「續抱」')
+    if near:
+        li.append(f'⚠️ <b>快到停損價或要自己看的 {len(near)} 檔：</b>{names(near)}')
+    if keep:
+        li.append(f'⚪ <b>不用動 {len(keep)} 檔：</b>{"、".join(p["name"] for p, _ in keep)}')
+    if not ok_new:
+        li.append(f'🎯 <b>今天不買：</b>自選股裡沒有{"新的" if ok else ""}股票達到 {BUY_SCORE} 分。')
+    elif can_see and not room:
+        li.append(f'🎯 <b>今天不買：</b>有 {len(ok_new)} 檔達到 {BUY_SCORE} 分，但手上已經滿 5 檔。')
+    else:
+        li.append(f'🎯 <b>可以買：</b>有 {len(ok_new)} 檔達到 {BUY_SCORE} 分'
+                  + (f'；規則最多 5 檔，{"賣掉上面那些之後" if sell else "現在"}還能買 {room} 檔。'
+                     if can_see else '；規則是手上最多 5 檔。'))
+    li.append(f'📊 <b>大盤：</b>{_md(f["date"])} 收 {f["close"]:,.0f} 點，'
+              f'比 {_md(f["prev_date"])} {"漲" if f["chg"] >= 0 else "跌"} {abs(f["chg_pct"]):.2f}%。'
+              f'大盤漲跌不影響上面的規則。')
+    st.markdown('<div style="background:#101520;border-left:4px solid #38bdf8;border-radius:6px;'
+                'padding:12px 16px;margin:4px 0 16px 0;font-size:15px;line-height:2;color:#e2e8f0">'
+                '<b style="color:#38bdf8">照規則，今天要做的事</b><br>' + '<br>'.join(li) + '</div>',
+                unsafe_allow_html=True)
+
+    # ── 2. 手上的股票 ──
+    if hold:
+        st.markdown('### 📌 手上的股票')
+        act = {**{p['id']: ('賣出', '#ef4444', t) for p, t in sell},
+               **{p['id']: ('續抱', '#22c55e', t) for p, t in renew},
+               **{p['id']: ('看一下', '#f59e0b', t) for p, t in near},
+               **{p['id']: ('不用動', '#94a3b8', t) for p, t in keep}}
+        total = 0
+        for p in hold:
+            cur = _latest_close(p['code'])
+            a, c, t = act[p['id']]
+            c1, c2 = st.columns([1.3, 5])
+            if c1.button(f'{p["code"]} {p["name"]}', key=f'td_pos_{p["id"]}', use_container_width=True):
+                st.session_state['current_code'] = p['code']
+                st.session_state['page'] = 'stock'
+                st.rerun()
+            if not cur:
+                c2.markdown('沒有股價，算不出賺賠。')
+                continue
+            _, n, _, nm, _ = _position_pnl(p['entry_price'], cur, p['shares'])
+            total += nm
+            drop = _after_drop_text((1 - cur / p['entry_price']) * 100)
+            c2.markdown(
+                f'<div style="font-size:14px;line-height:1.8;margin-bottom:10px">'
+                f'<b style="color:{c}">規則：{a}</b>　<span style="color:#94a3b8">{t}</span><br>'
+                f'現在賣掉{"賺" if nm >= 0 else "賠"} <b style="color:{"#ef4444" if nm >= 0 else "#22c55e"}">'
+                f'{abs(nm):,} 元（{n:+.1f}%）</b>　'
+                f'<span style="color:#94a3b8">買進價 {_price_txt(p["entry_price"])}、現在 {_price_txt(cur)}、'
+                f'停損價 {_price_txt(p.get("stop_price") or 0)}</span>'
+                + (f'<br><span style="color:#94a3b8;font-size:13px">{drop}</span>' if drop else '')
+                + '</div>', unsafe_allow_html=True)
+        if len(hold) > 1:
+            st.caption(f'全部加起來，現在賣掉{"賺" if total >= 0 else "賠"} {abs(total):,} 元（已扣手續費和證交稅）。')
+
+    # ── 3. 買一次，過去的結果是多少錢 ──
+    st.markdown('### 💰 照規則買一次，過去是賺還是賠')
+    amt = st.number_input('每一檔打算花多少錢（元）', min_value=1000, max_value=100_000_000,
+                          value=100_000, step=10_000, key='_today_amt')
+    E = EXPECT
+    unit = 100 if amt >= 50_000 else 1
+    m = lambda pct: f'{int(amt * abs(pct) / 100 / unit + 0.5) * unit:,} 元'
+    _fact_row([
+        ('每買 100 次', f'賺 {E["win"]} 次、賠 {100 - E["win"]} 次', f'平均抱 {E["days"]} 個交易日'),
+        ('賺的那幾次，平均', f'賺 {m(E["gain"])}', f'運氣最好的 5%：賺 {m(E["good"])} 以上', '#ef4444'),
+        ('賠的那幾次，平均', f'賠 {m(E["loss"])}', f'運氣最差的 5%：賠 {m(E["bad"])} 以上', '#22c55e'),
+        ('全部平均，每次', f'{"賺" if E["avg"] >= 0 else "賠"} {m(E["avg"])}',
+         f'同樣的錢、同樣天數買 0050：平均賺 {m(E["etf"])}'),
+    ])
+    st.caption(f'用 {STAT_PERIOD}的實際股價照規則買賣 {E["n"]:,} 次，手續費和證交稅都扣了。'
+               f'這是過去的結果，不是預測這一次會賺還是賠。')
+
+    # ── 4. 可以買的 ──
+    if ok_new:
+        st.markdown(f'### 🎯 達到 {BUY_SCORE} 分的股票（{len(ok_new)} 檔）')
+        widths = [2.0, 0.7, 1.0, 1.1, 1.0, 1.5]
+        for col, t in zip(st.columns(widths), ('股票', '分數', '收盤價', '大約買幾股', '停損價', '跌到停損價會賠')):
+            col.caption(t)
+        cell = lambda t, extra='': f'<div style="padding:6px 0;font-size:14px;{extra}">{t}</div>'
+        for w, sc in ok_new[:10]:
+            close = _latest_close(w['code'])
+            c = st.columns(widths)
+            if c[0].button(f'{w["code"]} {w["name"]}', key=f'td_buy_{w["code"]}', use_container_width=True):
+                st.session_state['current_code'] = w['code']
+                st.session_state['page'] = 'stock'
+                st.rerun()
+            c[1].markdown(cell(sc, 'font-weight:800'), unsafe_allow_html=True)
+            if not close:
+                c[2].markdown(cell('—'), unsafe_allow_html=True)
+                continue
+            n = int(amt // close)
+            stop = close * (1 - STOP_PCT / 100)
+            c[2].markdown(cell(_price_txt(close)), unsafe_allow_html=True)
+            c[3].markdown(cell(f'{n:,} 股' if n else '錢不夠買 1 股'), unsafe_allow_html=True)
+            c[4].markdown(cell(_price_txt(stop), 'color:#f59e0b'), unsafe_allow_html=True)
+            c[5].markdown(cell(f'{abs(_position_pnl(close, stop, n)[3]):,} 元' if n else '—'), unsafe_allow_html=True)
+        more = f'還有 {len(ok_new) - 10} 檔沒列出來，在「📋 投資策略」頁。' if len(ok_new) > 10 else ''
+        st.caption(f'照分數由高到低排。{more}過去的資料裡，看不出分數越高後來就賺越多，'
+                   f'不用一定挑最高分的。買進和賣出的登錄在「📋 投資策略」頁。')
+
+    # ── 5. 大盤 ──
+    st.markdown('### 📊 大盤現在在哪裡')
+    side = lambda name, x: f'{name}的{"上面" if x[1] else "下面"}' if x else ''
+    lo, hi = MOVE_RANGE[1][3], MOVE_RANGE[1][4]
+    _bullets([
+        f'比近一年最高點（{f["top_date"]} 的 {f["top"]:,.0f}）低 {abs(f["from_top"]):.1f}%。'
+        if f['from_top'] < -0.005 else '今天的收盤是近一年最高。',
+        '現在在' + '、'.join(t for t in (side('季線', f['q']), side('年線', f['y'])) if t) + '。'
+        if f['q'] or f['y'] else '',
+        f'過去十次有九次，一個月後會落在 {f["close"] * (1 + lo / 100):,.0f} ～ '
+        f'{f["close"] * (1 + hi / 100):,.0f} 點（{lo:+.1f}% ～ {hi:+.1f}%）。範圍很大，'
+        f'因為沒有方法能事先知道會往哪邊走。',
+    ])
+
+
 # ── 主程式 ──────────────────────────────
 def main():
+    st.session_state.setdefault('page', 'today')      # 打開程式先看總整理
     render_sidebar()
 
     page = st.session_state.get('page', 'stock')
+
+    # 今天總整理
+    if page == 'today':
+        render_today()
+        return
 
     # 大盤分析頁
     if page == 'market':
@@ -4695,7 +4856,7 @@ def main():
     with tabs[5]:
         render_notes(result, code, name)
     with tabs[6]:
-        render_export(result, code, name, chips_list, fund_data=fund_data)
+        render_export(result, code, name, chips_list, fund_data=fund_data, prices=prices)
 
 if __name__ == '__main__':
     main()
