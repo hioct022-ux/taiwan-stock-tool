@@ -590,7 +590,7 @@ def fetch_fundamentals():
     report_date, rows = _fetch_bwibbu_all()
     if not report_date or not rows:
         print('基本面資料：無法取得（或無法確定報表日期），本次不寫入')
-        return
+        return False
 
     # 用「報表當日」的收盤價反推 EPS（近四季TTM估算）。
     # 一次撈出當日全市場收盤，取代舊版「每檔各查一次 get_prices」（1900+ 次 SQLite 查詢）。
@@ -601,16 +601,31 @@ def fetch_fundamentals():
             closes[_c] = _cl
         conn.close()
     except Exception as e:
-        print(f'  取 {report_date} 收盤價失敗（EPS 將為 0）：{e}')
+        print(f'  取 {report_date} 收盤價失敗：{e}')
+
+    # 沒有當天收盤價就算不出每股獲利。以前會照樣寫 0 進去，讓全部上市股票的
+    # 分數少算最多 7 分（陷阱59）。寧可這次不寫，分數先用上一次的資料。
+    if len(closes) < 500:
+        print(f'基本面資料：{report_date} 只有 {len(closes)} 檔收盤價，算不出每股獲利，本次不寫入')
+        return False
+    # 少數股票當天沒成交、沒有收盤價，用 10 天內最近一次的
+    conn = get_conn()
+    recent = {}
+    for _c, _cl in conn.execute(
+            "SELECT code, close FROM prices WHERE date < ? AND date >= date(?, '-10 days') "
+            "AND close > 0 ORDER BY date", (report_date, report_date)):
+        recent[_c] = _cl
+    conn.close()
 
     count = 0
     for row in rows:
         pe    = row['pe'] or 0.0
-        close = closes.get(row['code'], 0) or 0
+        close = closes.get(row['code']) or recent.get(row['code'], 0) or 0
         eps   = round(close / pe, 2) if pe > 0 and close > 0 else 0.0
         save_fundamental(row['code'], report_date, eps, pe, row['pb'] or 0.0, row['dy'] or 0.0)
         count += 1
     print(f'基本面資料：{count} 筆（報表日期 {report_date}）')
+    return True
 
 # ── 抓三大法人 ───────────────────────────
 def _fetch_t86_chips_for_date(date_str_yyyymmdd):
@@ -1224,67 +1239,88 @@ def fetch_history_auto(code, months=15):
         return fetch_history(code, months=months)
 
 
+def _parse_tpex_pe(data):
+    """
+    解析櫃買中心的本益比資料，回傳 (報表日期, {代號: (本益比, 淨值比, 殖利率)})。
+    日期取不到回傳 None。
+
+    🚨 2026-12-23（陷阱59）：這支 API 的 7 個欄位是
+      Date, SecuritiesCompanyCode, CompanyName, PriceEarningRatio,
+      DividendPerShare, YieldRatio, PriceBookRatio
+    舊版讀的是 PerRatio／PbRatio／DividendYield——**這三個名字根本不存在**，
+    而找不到欄位時會靜靜變成 0 ⇒ 上櫃股票的本益比、淨值比、殖利率從 2026-05 起全部是 0。
+    沒有本益比（虧損）的公司會回 'N/A'，clean_num 會轉成 0，這是對的。
+    """
+    import re as _re
+    out, date_std = {}, None
+    for s in data or []:
+        code = str(s.get('SecuritiesCompanyCode') or '').strip()
+        if not code:
+            continue
+        if date_std is None:
+            d = twse_date_to_std(s.get('Date') or '')
+            if _re.fullmatch(r'20\d\d-\d\d-\d\d', str(d or '')):
+                date_std = d
+        out[code] = (clean_num(s.get('PriceEarningRatio')),
+                     clean_num(s.get('PriceBookRatio')),
+                     clean_num(s.get('YieldRatio')))
+    return date_std, out
+
+
 def fetch_fundamentals_tpex_all():
     """
-    從櫃買中心 OpenAPI 一次抓取全部上櫃股的 PE/PB/殖利率，
-    只更新資料庫中已存在的上櫃股（watchlist 或 stocks 表）。
+    從櫃買中心 OpenAPI 一次抓全部上櫃股的本益比／淨值比／殖利率。
     API: https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis
-    回傳欄位：SecuritiesCompanyCode, StockName, PerRatio, PbRatio, DividendYield
+    成功回傳 True；抓不到或內容不對回傳 False，**而且不寫入任何資料**。
+
+    只有最新一份、不能查歷史。日期用資料自己的 Date，不用「今天」：
+    下午更新時常常還是前一個交易日的報表。
     """
     print('抓取上櫃基本面（批次）...')
+    url = 'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis'
     try:
-        url = 'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis'
         r = requests.get(url, headers=HEADERS, timeout=15, verify=False)
         if r.status_code != 200 or not r.text.strip():
             print(f'上櫃基本面 API 無回應（status={r.status_code}）')
-            return
+            return False
         data = r.json()
-        # 週末更新時不可用「今天」當日期（陷阱57：曾產生 880 筆週日資料列）
-        _d = datetime.now()
-        while _d.weekday() >= 5:
-            _d -= timedelta(days=1)
-        today = _d.strftime('%Y-%m-%d')
-
-        # 建立 code→資料 查找表
-        tpex_map = {}
-        for s in data:
-            code = str(s.get('SecuritiesCompanyCode', '') or s.get('Code', '')).strip()
-            if not code:
-                continue
-            pe  = clean_num(s.get('PerRatio')  or s.get('PEratio', ''))
-            pb  = clean_num(s.get('PbRatio')   or s.get('PBratio', ''))
-            div = clean_num(s.get('DividendYield', ''))
-            tpex_map[code] = (pe, pb, div)
-
-        if not tpex_map:
-            print('上櫃基本面：API 回傳空資料，欄位名稱可能已更動')
-            # 印出第一筆方便偵錯
-            if data:
-                print(f'  第一筆範例：{list(data[0].keys())}')
-            return
-
-        # 只更新 stocks 表中 market=TPEx 的股票
-        from database import get_conn as _gc, save_fundamental as _sf, get_prices as _gp
-        conn = _gc()
-        tpex_codes = [r[0] for r in conn.execute(
-            "SELECT code FROM stocks WHERE market='TPEx'"
-        ).fetchall()]
-        conn.close()
-
-        count = 0
-        for code in tpex_codes:
-            if code not in tpex_map:
-                continue
-            pe, pb, div = tpex_map[code]
-            prices = _gp(code, days=1)
-            close  = prices[-1]['close'] if prices else 0
-            eps    = round(close / pe, 2) if pe and pe > 0 and close > 0 else 0.0
-            _sf(code, today, eps, pe, pb, div)
-            count += 1
-
-        print(f'上櫃基本面（批次）：更新 {count} 筆（API 共 {len(tpex_map)} 支）')
     except Exception as e:
         print(f'上櫃基本面批次抓取失敗：{e}')
+        return False
+
+    report_date, tpex_map = _parse_tpex_pe(data)
+    n_pe = sum(1 for v in tpex_map.values() if v[0] > 0)
+    n_pb = sum(1 for v in tpex_map.values() if v[1] > 0)
+    if not report_date or n_pe < 100 or n_pb < 100:
+        # 欄位改名時會走到這裡。寫 0 進去會讓分數一直錯又看不出來，所以不寫
+        print(f'🚨 上櫃基本面：內容不對，本次不寫入（日期 {report_date}、'
+              f'有本益比 {n_pe} 檔、有淨值比 {n_pb} 檔）')
+        if data:
+            print(f'   收到的第一筆：{data[0]}')
+        return False
+
+    from database import get_conn as _gc, save_fundamental as _sf
+    conn = _gc()
+    tpex_codes = [r[0] for r in conn.execute("SELECT code FROM stocks WHERE market='TPEx'")]
+    # 報表當天的收盤價；那天沒成交就用 10 天內最近一次的
+    closes = {}
+    for c, cl in conn.execute(
+            "SELECT code, close FROM prices WHERE date <= ? AND date >= date(?, '-10 days') "
+            "AND close > 0 ORDER BY date", (report_date, report_date)):
+        closes[c] = cl
+    conn.close()
+
+    count = 0
+    for code in tpex_codes:
+        if code not in tpex_map:
+            continue
+        pe, pb, div = tpex_map[code]
+        close = closes.get(code, 0)
+        eps = round(close / pe, 2) if pe > 0 and close > 0 else 0.0
+        _sf(code, report_date, eps, pe, pb, div)
+        count += 1
+    print(f'上櫃基本面（批次）：更新 {count} 筆（報表日期 {report_date}，有本益比 {n_pe} 檔）')
+    return True
 
 
 def fetch_fundamentals_tpex(code):
@@ -1960,14 +1996,16 @@ def fetch_all():
     time.sleep(1)
 
     try:
-        fetch_fundamentals()
+        if fetch_fundamentals() is False:
+            errors.append('上市本益比：這次沒抓到，分數先用上一次的資料')
     except Exception as e:
         errors.append(f'基本面：{e}')
 
     time.sleep(1)
 
     try:
-        fetch_fundamentals_tpex_all()
+        if fetch_fundamentals_tpex_all() is False:
+            errors.append('上櫃本益比：這次沒抓到，分數先用上一次的資料')
     except Exception as e:
         errors.append(f'上櫃基本面：{e}')
 
@@ -2175,6 +2213,60 @@ def _bwibbu_title_date(title):
         return None
 
 
+def _match_pe_report_date(pe_by_code, guess):
+    """
+    用收盤價核對「這份本益比報表是哪一天的」，回傳日期字串（核對不出來就回 guess）。
+
+    為什麼需要（2026-12-23，陷阱59）：BWIBBU 的 title 其實是「查詢當下的前一天」，
+    不是報表日的前一天。晚上更新時 title+1 剛好等於當天；但**過了午夜才更新**
+    （12/23 00:19）就會把 12/22 的報表標成 12/23，查不到收盤價、EPS 全部變 0。
+
+    做法（與陷阱44／57 同一招）：EPS 一季才變一次 ⇒ 日期對了，
+    「收盤 ÷ 本益比」會與上一份報表相同。拿最近幾個交易日逐一比對，
+    取相符比例最高的一天；最高的也不到 40% 就不採信，沿用 guess。
+    門檻依據（2026-09-10~12-21 共 66 個交易日）：正確那天最低 48.8%（11/13，季報
+    集中更新），錯的日子最高 29.3% ⇒ 40% 可以把兩邊完全分開。
+    """
+    from database import get_conn
+    conn = get_conn()
+    try:
+        # prices 沒有「只依日期」的索引，所以一次撈回近 25 天，不要一天查一次
+        close = {}
+        for d, c, v in conn.execute(
+                "SELECT date, code, close FROM prices "
+                "WHERE date <= ? AND date >= date(?, '-25 days') AND close > 0", (guess, guess)):
+            close.setdefault(d, {})[c] = v
+        days = sorted((d for d, m in close.items() if len(m) >= 500), reverse=True)[:5]
+        if not days:
+            return guess
+        # 對照組：比候選日都早（或同時）的最近一份「每股獲利正常」的報表
+        rows = conn.execute(
+            "SELECT date, code, pe FROM fundamentals "
+            "WHERE date < ? AND date >= date(?, '-25 days') AND pe > 0 AND eps_ttm > 0",
+            (days[0], days[0])).fetchall()
+    finally:
+        conn.close()
+    if not rows:
+        return guess
+    prev = max(r[0] for r in rows)
+    base = {c: close[prev][c] / pe for d, c, pe in rows
+            if d == prev and close.get(prev, {}).get(c)}
+    best = (0.0, guess)
+    for d in days:
+        cl = close[d]
+        pairs = [(cl[c] / pe / base[c] - 1) for c, pe in pe_by_code.items()
+                 if pe and cl.get(c) and base.get(c)]
+        if len(pairs) >= 100:
+            rate = sum(abs(x) < 0.003 for x in pairs) / len(pairs)
+            if rate > best[0]:
+                best = (rate, d)
+    if best[0] < 0.4:
+        return guess
+    if best[1] != guess:
+        print(f'  本益比報表日期由 {guess} 更正為 {best[1]}（收盤價核對相符 {best[0]*100:.0f}%）')
+    return best[1]
+
+
 def _fetch_bwibbu_all():
     """
     抓 TWSE BWIBBU_ALL 全市場本益比 / 殖利率 / 股價淨值比。
@@ -2236,6 +2328,10 @@ def _fetch_bwibbu_all():
             'dy': safe_float(row[dy_idx]) if len(row) > dy_idx else None,
             'pb': safe_float(row[pb_idx]) if len(row) > pb_idx else None,
         })
+    # 過了午夜才更新時 title+1 會多一天，用收盤價核對一次（見該函式說明）
+    report_date = _match_pe_report_date({r['code']: r['pe'] for r in rows}, report_date)
+    # 過了午夜才更新時 title+1 會多一天，用收盤價核對一次（陷阱59）
+    report_date = _match_pe_report_date({r['code']: r['pe'] for r in rows}, report_date)
     return report_date, rows
 
 

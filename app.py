@@ -354,12 +354,13 @@ def _check_short_squeeze(prices, chips_list):
 def _eps_broken(fund):
     """
     有本益比、每股獲利卻是 0：資料抓錯了（本益比就是用每股獲利算出來的，不可能一個有一個沒有）。
-    過了午夜才按更新時，全部上市股票都會這樣（2026-12-23 00:19 那次就是），分數會少算 1～7 分。
+    2026-12-23 00:19 那次更新就是這樣，分數少算 1～7 分。抓取程式已修好（陷阱59），
+    這個檢查留著當保險。
     """
     return bool(fund) and (fund.get('pe') or 0) > 0 and not fund.get('eps_ttm')
 
 
-EPS_FIX_HINT = '今天晚上 12 點以前按一次「🔄 手動更新資料」就會恢復。'
+EPS_FIX_HINT = '按一次「🔄 手動更新資料」就會恢復。'
 
 
 def _eps_of(fund, close):
@@ -1776,6 +1777,8 @@ def render_valuation(result, code, name, fund_data):
         if not now or not hist:
             return (title, '—', '沒有資料')
         v = [b for _, b in hist]
+        if len(v) < 20:
+            return (title, f'{now:.1f} {unit}', f'只存了 {len(v)} 天的資料，滿 20 天才會和過去比')
         lower = sum(1 for b in v if b < now) / len(v) * 100
         return (title, f'{now:.1f} {unit}',
                 f'這段期間有 {lower:.0f}% 的日子比現在低<br>最低 {min(v):.1f}，最高 {max(v):.1f}，'
