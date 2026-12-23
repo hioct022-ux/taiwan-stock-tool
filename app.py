@@ -3107,6 +3107,8 @@ def _render_inst_amount():
             b, sl = top3(key, False), top3(key, True)
             if b and sl:
                 lines.append(f'{who}買最多：{b}。賣最多：{sl}。')
+        if lines:
+            lines.append('上面只列最多的 3 檔。買賣超總數是全部股票的「買進減賣出」，所以光這 3 檔加起來，有時就比總數大。')
         _bullets(lines)
 
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08, row_heights=[0.6, 0.4],
@@ -3123,6 +3125,8 @@ def _render_inst_amount():
     fig.update_yaxes(gridcolor='#252a38', tickformat=',.0f', zerolinecolor='#475569')
     show_chart(fig)
     st.caption('正數是買超、負數是賣超。這是證交所公布的金額，包含 ETF，只有上市股票，沒有上櫃。')
+    st.caption('證交所下午 3 點多先公布第一版，晚上會再改一次。新聞寫的通常是下午那一版，所以會和這裡不同。'
+               '下午更新過的話，晚上再更新一次，就會換成最後的數字。')
 
 
 def render_market():

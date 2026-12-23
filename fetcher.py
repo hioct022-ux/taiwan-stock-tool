@@ -170,6 +170,20 @@ def _missing_trading_days(table, where='', lookback_days=45, today=None, exclude
     return [d for d in cal if d not in have and not (exclude_today and d == tstr)]
 
 
+def _recheck_days(table, n=2):
+    """
+    最近 n 個「已經抓過」的日子，每次更新都要重抓（陷阱62）。
+    證交所的法人買賣下午先公布第一版，晚上會改；只抓一次就會永遠留在第一版。
+    """
+    from database import get_conn
+    conn = get_conn()
+    try:
+        return [r[0] for r in conn.execute(
+            f'SELECT DISTINCT date FROM {table} ORDER BY date DESC LIMIT ?', (n,))]
+    finally:
+        conn.close()
+
+
 def _last_date_of(table):
     """
     回傳某張表的最大日期字串（'YYYY-MM-DD'），無資料回傳 None。
@@ -675,6 +689,24 @@ def _fetch_t86_chips_for_date(date_str_yyyymmdd):
     return count, date_str
 
 
+def _refetch_chips_day(d):
+    """重抓某一天的個股法人買賣，保留原本的融資融券。回傳抓到幾檔（沒抓到是 0，原資料不動）。"""
+    from database import get_conn
+    conn = get_conn()
+    keep = conn.execute('SELECT margin_balance, short_balance, code, date FROM chips WHERE date=?', (d,)).fetchall()
+    try:
+        n, got = _fetch_t86_chips_for_date(d.replace('-', ''))
+    except Exception as e:
+        print(f'  法人買賣 {d} 重抓失敗：{type(e).__name__}')
+        n, got = 0, None
+    if n:
+        with conn:
+            conn.executemany('UPDATE chips SET margin_balance=?, short_balance=? WHERE code=? AND date=?', keep)
+    conn.close()
+    time.sleep(0.5)
+    return n if got == d else 0
+
+
 def _refill_zero_chip_days(days=320):
     """
     重抓「有資料、但法人買賣整天都是 0」的日子（陷阱61）。
@@ -687,22 +719,13 @@ def _refill_zero_chip_days(days=320):
     bad = [r[0] for r in conn.execute(
         'SELECT date FROM chips WHERE date >= ? GROUP BY date HAVING COUNT(*) >= 300 '
         'AND SUM(foreign_net != 0 OR trust_net != 0) < COUNT(*) * 0.1 ORDER BY date', (since,))]
+    conn.close()
     done = 0
     for d in bad:
-        keep = conn.execute('SELECT margin_balance, short_balance, code FROM chips WHERE date=?', (d,)).fetchall()
-        try:
-            n, got = _fetch_t86_chips_for_date(d.replace('-', ''))
-        except Exception as e:
-            print(f'  法人買賣 {d} 重抓失敗：{type(e).__name__}')
-            continue
-        if n and got == d:
-            with conn:
-                conn.executemany(f"UPDATE chips SET margin_balance=?, short_balance=? WHERE code=? AND date='{d}'",
-                                 keep)
+        n = _refetch_chips_day(d)
+        if n:
             done += 1
             print(f'  [補齊] {d} 的法人買賣原本整天是 0，已重抓 {n} 檔')
-        time.sleep(0.5)
-    conn.close()
     return done
 
 
@@ -726,6 +749,11 @@ def fetch_chips():
 
     # ── 智慧補齊：先補上次更新到今天之間漏掉的交易日（2026-08新增）──
     try:
+        # 之前抓過的最近兩天重抓一次，換成證交所晚上的最後版本（今天的在最後面抓）
+        _today = datetime.now().strftime('%Y-%m-%d')
+        for _d in _recheck_days('chips'):
+            if _d != _today:
+                _refetch_chips_day(_d)
         # 2026-09-09：同上，改用交易日日曆比對
         _missing = _missing_trading_days('chips')
         if _missing:
@@ -2904,11 +2932,9 @@ def fetch_t86():
     if (not last or last < twse_date) and twse_date not in candidates:
         candidates.append(twse_date)
 
-    if not candidates:
-        print(f'T86 排行資料已是最新（{last}），且近期無缺漏交易日')
-        return
-    if len(candidates) > 1:
-        print(f'T86：需補抓 {len(candidates)} 天（{candidates[0]}～{candidates[-1]}）')
+    # 最近抓過的兩天也重抓，換成證交所晚上的最後版本（陷阱62）
+    candidates = sorted(set(candidates) | set(_recheck_days('t86_ranking')))
+    print(f'T86：抓 {len(candidates)} 天（{candidates[0]}～{candidates[-1]}）')
 
     def shares_to_lots(val):
         return int(clean_num(val) / 1000)
@@ -2937,6 +2963,10 @@ def fetch_t86():
 
         if data.get('stat') != 'OK':
             print(f'T86 回傳狀態非OK（{target_date}）：{data.get("stat")}，略過')
+            continue
+
+        if _parse_date_tw_generic(data.get('date', ''), target_date) != target_date:
+            print(f'T86 回傳的不是 {target_date} 的資料，略過')
             continue
 
         rows_raw = data.get('data', [])
@@ -3559,12 +3589,13 @@ def _parse_inst_amount(data, ymd):
 def fetch_inst_amount():
     """
     三大法人每天買賣多少錢（證交所官方金額）。缺哪天補哪天，第一次會補最近約 30 個交易日。
+    最近抓過的兩天每次都重抓：下午 3 點多的第一版和晚上的最後版本不同（陷阱62）。
     回傳還缺幾天。
     """
     from database import save_inst_amount
-    days = _missing_trading_days('inst_amount', exclude_today=False)
+    missing = _missing_trading_days('inst_amount', exclude_today=False)
     left = 0
-    for d in days:
+    for d in sorted(set(missing) | set(_recheck_days('inst_amount'))):
         ymd = d.replace('-', '')
         try:
             v = _parse_inst_amount(twse_get('https://www.twse.com.tw/rwd/zh/fund/BFI82U',
@@ -3574,11 +3605,11 @@ def fetch_inst_amount():
             v = None
         if v:
             save_inst_amount(d, *v)
-        else:
+        elif d in missing:
             left += 1
         time.sleep(0.8)
-    if days:
-        print(f'三大法人買賣金額：補了 {len(days) - left} 天，還缺 {left} 天')
+    if missing:
+        print(f'三大法人買賣金額：補了 {len(missing) - left} 天，還缺 {left} 天')
     return left
 
 
