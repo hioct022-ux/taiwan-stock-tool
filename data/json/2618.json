@@ -2,17 +2,6 @@
   "code": "2618",
   "prices": [
     {
-      "date": "2025-05-09",
-      "open": 43.4,
-      "high": 43.8,
-      "low": 43.2,
-      "close": 43.5,
-      "volume": 34180575,
-      "value": 1486295472.0,
-      "change": 0.1,
-      "change_pct": 0.23
-    },
-    {
       "date": "2025-05-12",
       "open": 43.8,
       "high": 43.95,
@@ -4400,6 +4389,17 @@
       "value": 1949082229.0,
       "change": -0.1,
       "change_pct": -0.22
+    },
+    {
+      "date": "2026-12-28",
+      "open": 45.7,
+      "high": 46.1,
+      "low": 45.2,
+      "close": 45.9,
+      "volume": 28164831,
+      "value": 1289971062.0,
+      "change": 0.3,
+      "change_pct": 0.66
     }
   ],
   "fundamentals": [
@@ -5494,23 +5494,16 @@
       "pe": 9.27,
       "pb": 1.67,
       "dividend_yield": 4.39
+    },
+    {
+      "date": "2026-12-28",
+      "eps_ttm": 4.92,
+      "pe": 9.33,
+      "pb": 1.68,
+      "dividend_yield": 4.36
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-18",
-      "foreign_buy": 15135,
-      "foreign_sell": 26490,
-      "foreign_net": -11354,
-      "trust_buy": 10261,
-      "trust_sell": 967,
-      "trust_net": 9294,
-      "dealer_buy": 3092,
-      "dealer_sell": 2768,
-      "dealer_net": 324,
-      "margin_balance": 20581,
-      "short_balance": 991
-    },
     {
       "date": "2026-09-21",
       "foreign_buy": 5066,
@@ -6404,13 +6397,27 @@
       "dealer_buy": 901,
       "dealer_sell": 218,
       "dealer_net": 684,
-      "margin_balance": 0,
-      "short_balance": 0
+      "margin_balance": 11731,
+      "short_balance": 465
+    },
+    {
+      "date": "2026-12-28",
+      "foreign_buy": 19529,
+      "foreign_sell": 5550,
+      "foreign_net": 13979,
+      "trust_buy": 808,
+      "trust_sell": 18406,
+      "trust_net": -17598,
+      "dealer_buy": 356,
+      "dealer_sell": 120,
+      "dealer_net": 236,
+      "margin_balance": 11804,
+      "short_balance": 488
     }
   ],
   "ownership": {
-    "foreign_pct": 39.59,
-    "date": "2026-12-23"
+    "foreign_pct": 40.23,
+    "date": "2026-12-28"
   },
   "monthly_revenue": [
     {
@@ -6655,5 +6662,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-24 19:51"
+  "exported_at": "2026-12-28 21:23"
 }
