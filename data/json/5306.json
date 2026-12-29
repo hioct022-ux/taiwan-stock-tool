@@ -2,17 +2,6 @@
   "code": "5306",
   "prices": [
     {
-      "date": "2025-05-12",
-      "open": 96.3,
-      "high": 107.5,
-      "low": 96.3,
-      "close": 107.5,
-      "volume": 413897,
-      "value": 43650596.0,
-      "change": 9.7,
-      "change_pct": 9.92
-    },
-    {
       "date": "2025-05-13",
       "open": 108.5,
       "high": 110.5,
@@ -4400,6 +4389,17 @@
       "value": 4161393.0,
       "change": -0.4,
       "change_pct": -0.48
+    },
+    {
+      "date": "2026-12-29",
+      "open": 84.5,
+      "high": 84.5,
+      "low": 83.1,
+      "close": 83.8,
+      "volume": 49468,
+      "value": 4144955.0,
+      "change": 0.2,
+      "change_pct": 0.24
     }
   ],
   "fundamentals": [
@@ -5501,23 +5501,16 @@
       "pe": 11.96,
       "pb": 1.09,
       "dividend_yield": 4.49
+    },
+    {
+      "date": "2026-12-29",
+      "eps_ttm": 6.99,
+      "pe": 11.99,
+      "pb": 1.09,
+      "dividend_yield": 4.47
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-21",
-      "foreign_buy": 8,
-      "foreign_sell": 15,
-      "foreign_net": -7,
-      "trust_buy": 0,
-      "trust_sell": 0,
-      "trust_net": 0,
-      "dealer_buy": 1,
-      "dealer_sell": 0,
-      "dealer_net": 1,
-      "margin_balance": 574,
-      "short_balance": 0
-    },
     {
       "date": "2026-09-22",
       "foreign_buy": 6,
@@ -6413,11 +6406,25 @@
       "dealer_net": 2,
       "margin_balance": 369,
       "short_balance": 0
+    },
+    {
+      "date": "2026-12-29",
+      "foreign_buy": 15,
+      "foreign_sell": 22,
+      "foreign_net": -7,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 1,
+      "dealer_sell": 3,
+      "dealer_net": -2,
+      "margin_balance": 368,
+      "short_balance": 0
     }
   ],
   "ownership": {
     "foreign_pct": 11.79,
-    "date": "2026-12-28"
+    "date": "2026-12-29"
   },
   "monthly_revenue": [
     {
@@ -6662,5 +6669,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-28 21:23"
+  "exported_at": "2026-12-29 21:59"
 }

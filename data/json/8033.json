@@ -2,17 +2,6 @@
   "code": "8033",
   "prices": [
     {
-      "date": "2025-05-12",
-      "open": 63.5,
-      "high": 63.9,
-      "low": 63.0,
-      "close": 63.8,
-      "volume": 3362464,
-      "value": 213258258.0,
-      "change": -0.5,
-      "change_pct": -0.78
-    },
-    {
       "date": "2025-05-13",
       "open": 64.1,
       "high": 64.7,
@@ -4400,6 +4389,17 @@
       "value": 605160622.0,
       "change": -2.0,
       "change_pct": -1.49
+    },
+    {
+      "date": "2026-12-29",
+      "open": 133.0,
+      "high": 136.0,
+      "low": 132.0,
+      "close": 133.0,
+      "volume": 2794533,
+      "value": 372919028.0,
+      "change": 1.0,
+      "change_pct": 0.76
     }
   ],
   "fundamentals": [
@@ -5501,23 +5501,16 @@
       "pe": 412.5,
       "pb": 6.72,
       "dividend_yield": 0.0
+    },
+    {
+      "date": "2026-12-29",
+      "eps_ttm": 0.32,
+      "pe": 415.63,
+      "pb": 6.77,
+      "dividend_yield": 0.0
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-21",
-      "foreign_buy": 294,
-      "foreign_sell": 533,
-      "foreign_net": -239,
-      "trust_buy": 0,
-      "trust_sell": 0,
-      "trust_net": 0,
-      "dealer_buy": 25,
-      "dealer_sell": 26,
-      "dealer_net": -1,
-      "margin_balance": 6576,
-      "short_balance": 273
-    },
     {
       "date": "2026-09-22",
       "foreign_buy": 414,
@@ -6413,11 +6406,25 @@
       "dealer_net": -5,
       "margin_balance": 6397,
       "short_balance": 71
+    },
+    {
+      "date": "2026-12-29",
+      "foreign_buy": 654,
+      "foreign_sell": 620,
+      "foreign_net": 34,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 2,
+      "dealer_sell": 0,
+      "dealer_net": 2,
+      "margin_balance": 6543,
+      "short_balance": 73
     }
   ],
   "ownership": {
-    "foreign_pct": 3.54,
-    "date": "2026-12-28"
+    "foreign_pct": 3.6,
+    "date": "2026-12-29"
   },
   "monthly_revenue": [
     {
@@ -6662,5 +6669,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-28 21:23"
+  "exported_at": "2026-12-29 21:59"
 }
