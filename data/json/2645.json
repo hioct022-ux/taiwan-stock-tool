@@ -2,17 +2,6 @@
   "code": "2645",
   "prices": [
     {
-      "date": "2025-05-13",
-      "open": 109.5,
-      "high": 109.5,
-      "low": 107.0,
-      "close": 107.5,
-      "volume": 1211273,
-      "value": 130862359.0,
-      "change": 0.0,
-      "change_pct": 0.0
-    },
-    {
       "date": "2025-05-14",
       "open": 108.5,
       "high": 110.0,
@@ -4400,6 +4389,17 @@
       "value": 154825308.0,
       "change": 4.0,
       "change_pct": 2.42
+    },
+    {
+      "date": "2026-12-30",
+      "open": 168.0,
+      "high": 171.5,
+      "low": 168.0,
+      "close": 169.0,
+      "volume": 516530,
+      "value": 87574026.0,
+      "change": 0.0,
+      "change_pct": 0.0
     }
   ],
   "fundamentals": [
@@ -5508,23 +5508,16 @@
       "pe": 20.0,
       "pb": 4.4,
       "dividend_yield": 2.96
+    },
+    {
+      "date": "2026-12-30",
+      "eps_ttm": 8.45,
+      "pe": 20.0,
+      "pb": 4.4,
+      "dividend_yield": 2.96
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-22",
-      "foreign_buy": 108,
-      "foreign_sell": 374,
-      "foreign_net": -266,
-      "trust_buy": 0,
-      "trust_sell": 1,
-      "trust_net": -1,
-      "dealer_buy": 12,
-      "dealer_sell": 12,
-      "dealer_net": 0,
-      "margin_balance": 4577,
-      "short_balance": 0
-    },
     {
       "date": "2026-09-23",
       "foreign_buy": 124,
@@ -6420,11 +6413,25 @@
       "dealer_net": 1,
       "margin_balance": 2949,
       "short_balance": 10
+    },
+    {
+      "date": "2026-12-30",
+      "foreign_buy": 113,
+      "foreign_sell": 212,
+      "foreign_net": -100,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 28,
+      "dealer_sell": 4,
+      "dealer_net": 24,
+      "margin_balance": 2891,
+      "short_balance": 9
     }
   ],
   "ownership": {
-    "foreign_pct": 6.55,
-    "date": "2026-12-29"
+    "foreign_pct": 6.53,
+    "date": "2026-12-30"
   },
   "monthly_revenue": [
     {
@@ -6674,5 +6681,5 @@
     "products": null,
     "products_updated": null
   },
-  "exported_at": "2026-12-29 21:59"
+  "exported_at": "2026-12-31 12:01"
 }
