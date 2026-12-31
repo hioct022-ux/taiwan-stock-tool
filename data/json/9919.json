@@ -2,17 +2,6 @@
   "code": "9919",
   "prices": [
     {
-      "date": "2025-05-14",
-      "open": 16.7,
-      "high": 16.7,
-      "low": 16.5,
-      "close": 16.6,
-      "volume": 562312,
-      "value": 9341389.0,
-      "change": 0.05,
-      "change_pct": 0.3
-    },
-    {
       "date": "2025-05-15",
       "open": 16.7,
       "high": 17.1,
@@ -4400,6 +4389,17 @@
       "value": 1562180.0,
       "change": 0.0,
       "change_pct": 0.0
+    },
+    {
+      "date": "2026-12-31",
+      "open": 11.45,
+      "high": 11.45,
+      "low": 11.2,
+      "close": 11.4,
+      "volume": 181438,
+      "value": 2052155.0,
+      "change": 0.2,
+      "change_pct": 1.79
     }
   ],
   "fundamentals": [
@@ -5515,23 +5515,16 @@
       "pe": 0.0,
       "pb": 1.25,
       "dividend_yield": 0.0
+    },
+    {
+      "date": "2026-12-31",
+      "eps_ttm": 0.0,
+      "pe": 0.0,
+      "pb": 1.27,
+      "dividend_yield": 0.0
     }
   ],
   "chips": [
-    {
-      "date": "2026-09-23",
-      "foreign_buy": 44,
-      "foreign_sell": 22,
-      "foreign_net": 22,
-      "trust_buy": 0,
-      "trust_sell": 0,
-      "trust_net": 0,
-      "dealer_buy": 0,
-      "dealer_sell": 0,
-      "dealer_net": 0,
-      "margin_balance": 7937,
-      "short_balance": 1
-    },
     {
       "date": "2026-09-24",
       "foreign_buy": 49,
@@ -6427,11 +6420,25 @@
       "dealer_net": 0,
       "margin_balance": 3728,
       "short_balance": 0
+    },
+    {
+      "date": "2026-12-31",
+      "foreign_buy": 19,
+      "foreign_sell": 25,
+      "foreign_net": -6,
+      "trust_buy": 0,
+      "trust_sell": 0,
+      "trust_net": 0,
+      "dealer_buy": 0,
+      "dealer_sell": 1,
+      "dealer_net": -1,
+      "margin_balance": 3728,
+      "short_balance": 0
     }
   ],
   "ownership": {
     "foreign_pct": 4.91,
-    "date": "2026-12-30"
+    "date": "2026-12-31"
   },
   "monthly_revenue": [
     {
@@ -6676,5 +6683,5 @@
     }
   ],
   "profile": null,
-  "exported_at": "2026-12-31 12:01"
+  "exported_at": "2026-12-31 21:22"
 }
